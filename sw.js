@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kommunalka-offline-v4';
+const CACHE_NAME = 'kommunalka-offline-v5';
 const ASSETS = [
   './',
   './index.html',

@@ -193,16 +193,16 @@
             display: none;
             border: 2px solid var(--primary);
         }
-        .backup-row {
-            display: flex;
+        .backup-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
             gap: 8px;
             margin-top: 12px;
             padding-top: 12px;
             border-top: 1px solid var(--border);
         }
         .btn-small {
-            flex: 1;
-            padding: 10px;
+            padding: 10px 8px;
             font-size: 13px;
             font-weight: 600;
             border-radius: 8px;
@@ -210,6 +210,14 @@
             background: var(--btn-small-bg);
             color: var(--text);
             cursor: pointer;
+            text-align: center;
+        }
+        .btn-small:active { opacity: 0.75; }
+        .btn-excel {
+            grid-column: 1 / -1;
+            background: var(--copy-bg);
+            color: var(--primary);
+            border-color: transparent;
         }
     </style>
 </head>
@@ -275,8 +283,9 @@
             <button type="button" class="btn-clear" onclick="clearHistory()">Очистить</button>
         </div>
         <div id="historyList"></div>
-        <div class="backup-row">
-            <button type="button" class="btn-small" onclick="exportBackup()">📤 Экспорт архива</button>
+        <div class="backup-grid">
+            <button type="button" class="btn-small btn-excel" onclick="exportCSV()">📊 Сохранить в Excel / Файлы (CSV)</button>
+            <button type="button" class="btn-small" onclick="exportBackup()">📤 Код копии</button>
             <button type="button" class="btn-small" onclick="importBackup()">📥 Восстановить</button>
         </div>
     </div>
@@ -441,6 +450,12 @@
 
         state.history.unshift({
             date: `${d}.${m}.${y}`,
+            cold: v.cold,
+            hot: v.hot,
+            costCold: v.costCold.toFixed(2),
+            costHot: v.costHot.toFixed(2),
+            costDrain: v.costDrain.toFixed(2),
+            elec: v.elec.toFixed(2),
             details: `ХВС: ${v.cold} м³, ГВС: ${v.hot} м³, Свет: ${v.elec.toFixed(2)} ₽`,
             total: v.total.toFixed(2)
         });
@@ -490,6 +505,81 @@
         state.history = [];
         persistState();
         renderHistory();
+    }
+
+    function formatRuNum(val) {
+        return String(val ?? 0).replace('.', ',');
+    }
+
+    async function exportCSV() {
+        if (!state.history.length) {
+            alert('История расчетов пока пуста.');
+            return;
+        }
+
+        const headers = [
+            'Дата',
+            'ХВС (м3)',
+            'ГВС (м3)',
+            'ХВС (руб)',
+            'ГВС (руб)',
+            'Водоотведение (руб)',
+            'Электроэнергия (руб)',
+            'ИТОГО (руб)'
+        ];
+
+        const rows = state.history.map(item => {
+            if (item.cold !== undefined && item.hot !== undefined) {
+                return [
+                    item.date,
+                    formatRuNum(item.cold),
+                    formatRuNum(item.hot),
+                    formatRuNum(item.costCold),
+                    formatRuNum(item.costHot),
+                    formatRuNum(item.costDrain),
+                    formatRuNum(item.elec),
+                    formatRuNum(item.total)
+                ].join(';');
+            } else {
+                return [
+                    item.date,
+                    '', '', '', '', '', '',
+                    formatRuNum(item.total)
+                ].join(';');
+            }
+        });
+
+        // BOM (﻿) для корректной кириллицы в Excel и Numbers на iPhone
+        const csvContent = '﻿' + [headers.join(';'), ...rows].join('\r\n');
+        const now = new Date();
+        const fileName = `kommunalka_${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}.csv`;
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+
+        // На iOS в режиме PWA Web Share API открывает системное меню «Сохранить в Файлы»
+        if (navigator.canShare && navigator.share) {
+            try {
+                const file = new File([blob], fileName, { type: 'text/csv' });
+                if (navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        files: [file],
+                        title: 'История коммунальных платежей'
+                    });
+                    return;
+                }
+            } catch (e) {
+                if (e.name === 'AbortError') return;
+            }
+        }
+
+        // Резервный способ скачивания для браузера
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function exportBackup() {
