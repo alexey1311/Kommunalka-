@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Коммуналка">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+    <link rel="apple-touch-icon" href="./icon.png">
+    <link rel="icon" type="image/png" href="./icon.png">
+    <link rel="manifest" href="./manifest.json">
+    <title>Счетчик коммуналки</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg: #f2f2f7;
+            --card: #ffffff;
+            --input-bg: #fafafa;
+            --primary: #007aff;
+            --success: #34c759;
+            --danger: #ff3b30;
+            --text: #1c1c1e;
+            --subtext: #8e8e93;
+            --border: #e5e5ea;
+            --copy-bg: rgba(0, 122, 255, 0.1);
+            --status-text: #248a3d;
+            --status-bg: rgba(52, 199, 89, 0.12);
+            --btn-small-bg: #f9f9fb;
+            --shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #000000;
+                --card: #1c1c1e;
+                --input-bg: #2c2c2e;
+                --primary: #0a84ff;
+                --success: #30d158;
+                --danger: #ff453a;
+                --text: #ffffff;
+                --subtext: #98989d;
+                --border: #38383a;
+                --copy-bg: rgba(10, 132, 255, 0.18);
+                --status-text: #32d74b;
+                --status-bg: rgba(48, 209, 88, 0.16);
+                --btn-small-bg: #2c2c2e;
+                --shadow: none;
+            }
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        .container {
+            width: 100%;
+            max-width: 420px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        h1 { font-size: 24px; margin: 0; }
+        .btn-settings {
+            background: var(--card);
+            border: 1px solid var(--border);
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 15px;
+            color: var(--primary);
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .status-bar {
+            font-size: 12px;
+            color: var(--status-text);
+            background: var(--status-bg);
+            padding: 6px 10px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 14px;
+            display: none;
+        }
+        .card {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: var(--shadow);
+            margin-bottom: 16px;
+        }
+        .input-group { margin-bottom: 14px; }
+        .input-group label {
+            display: block;
+            font-size: 14px;
+            color: var(--subtext);
+            margin-bottom: 6px;
+        }
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            font-size: 18px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--input-bg);
+            outline: none;
+            color: var(--text);
+        }
+        input:focus {
+            border-color: var(--primary);
+        }
+        .btn-main {
+            width: 100%;
+            padding: 14px;
+            font-size: 17px;
+            font-weight: 600;
+            color: #fff;
+            background: var(--success);
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            margin-top: 6px;
+        }
+        .btn-main:active { opacity: 0.85; }
+        .btn-copy {
+            width: 100%;
+            padding: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--primary);
+            background: var(--copy-bg);
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 12px;
+        }
+        .btn-copy:active { opacity: 0.75; }
+        .result-box {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+        .row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 15px;
+        }
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px dashed var(--border);
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .history-item {
+            font-size: 13px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .history-item:last-child { border-bottom: none; }
+        .history-details {
+            color: var(--subtext);
+            font-size: 12px;
+        }
+        .btn-clear {
+            background: none;
+            border: none;
+            color: var(--danger);
+            font-size: 13px;
+            cursor: pointer;
+            padding: 4px;
+        }
+        .settings-card {
+            display: none;
+            border: 2px solid var(--primary);
+        }
+        .backup-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+        }
+        .btn-small {
+            flex: 1;
+            padding: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--btn-small-bg);
+            color: var(--text);
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>Коммуналка</h1>
+        <button type="button" class="btn-settings" onclick="toggleSettings()">⚙️ Тарифы</button>
+    </div>
+    <div class="status-bar" id="offlineStatus">✓ Офлайн-режим активен — работает без интернета</div>
+
+    <!-- Настройки тарифов -->
+    <div class="card settings-card" id="settingsCard">
+        <div class="header" style="margin-bottom: 12px;">
+            <strong style="font-size: 17px;">Тарифы (₽ за 1 м³)</strong>
+            <button type="button" onclick="toggleSettings()" style="background:none; border:none; font-size:20px; color:var(--subtext); cursor:pointer;">✕</button>
+        </div>
+        <div class="input-group">
+            <label>Холодная вода (ХВС)</label>
+            <input type="text" id="tCold" inputmode="decimal" value="73.79">
+        </div>
+        <div class="input-group">
+            <label>Горячая вода (ГВС)</label>
+            <input type="text" id="tHot" inputmode="decimal" value="389.96">
+        </div>
+        <div class="input-group">
+            <label>Водоотведение (если не нужно — 0)</label>
+            <input type="text" id="tDrain" inputmode="decimal" value="60.24">
+        </div>
+        <button type="button" class="btn-main" style="background: var(--primary);" onclick="saveSettings()">Сохранить тарифы</button>
+    </div>
+
+    <div class="card">
+        <div class="input-group">
+            <label>Холодная вода (расход за месяц, м³)</label>
+            <input type="text" id="cold" inputmode="decimal" placeholder="0.0" oninput="onInputChanged()">
+        </div>
+        <div class="input-group">
+            <label>Горячая вода (расход за месяц, м³)</label>
+            <input type="text" id="hot" inputmode="decimal" placeholder="0.0" oninput="onInputChanged()">
+        </div>
+        <div class="input-group">
+            <label>Электроэнергия (сумма в руб.)</label>
+            <input type="text" id="elec" inputmode="decimal" placeholder="0.00" oninput="onInputChanged()">
+        </div>
+
+        <button type="button" class="btn-main" onclick="saveCalc()">Посчитать и сохранить</button>
+
+        <div class="result-box" id="resultBox">
+            <div class="row"><span>Холодная вода:</span><span id="resCold">0.00 ₽</span></div>
+            <div class="row"><span>Горячая вода:</span><span id="resHot">0.00 ₽</span></div>
+            <div class="row"><span>Водоотведение:</span><span id="resDrain">0.00 ₽</span></div>
+            <div class="row"><span>Электроэнергия:</span><span id="resElec">0.00 ₽</span></div>
+            <div class="total-row"><span>ИТОГО:</span><span id="resTotal">0.00 ₽</span></div>
+            <button type="button" class="btn-copy" id="btnCopy" onclick="copyResult()">📋 Скопировать расчет</button>
+        </div>
+    </div>
+
+    <div class="card" id="historyCard" style="display: none;">
+        <div class="header" style="margin-bottom: 8px;">
+            <strong style="font-size: 16px;">История расчетов</strong>
+            <button type="button" class="btn-clear" onclick="clearHistory()">Очистить</button>
+        </div>
+        <div id="historyList"></div>
+        <div class="backup-row">
+            <button type="button" class="btn-small" onclick="exportBackup()">📤 Экспорт архива</button>
+            <button type="button" class="btn-small" onclick="importBackup()">📥 Восстановить</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const DB_NAME = 'KommunalkaOfflineDB';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'app_state';
+    const DEFAULT_TARIFFS = { cold: 73.79, hot: 389.96, drain: 60.24 };
+
+    let state = {
+        tariffs: { ...DEFAULT_TARIFFS },
+        draft: { cold: '', hot: '', elec: '' },
+        history: []
+    };
+
+    if (navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().catch(() => {});
+    }
+
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js')
+                .then(() => {
+                    document.getElementById('offlineStatus').style.display = 'block';
+                })
+                .catch(() => {});
+        });
+    }
+
+    function openDB() {
+        return new Promise((resolve, reject) => {
+            const req = indexedDB.open(DB_NAME, DB_VERSION);
+            req.onupgradeneeded = (e) => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains(STORE_NAME)) {
+                    db.createObjectStore(STORE_NAME);
+                }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    async function persistState() {
+        const serialized = JSON.stringify(state);
+        try {
+            localStorage.setItem('kommunalka_full_state_v2', serialized);
+        } catch (e) {}
+        try {
+            const db = await openDB();
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).put(state, 'main');
+        } catch (e) {}
+    }
+
+    async function loadState() {
+        let loaded = null;
+        try {
+            const db = await openDB();
+            loaded = await new Promise((resolve) => {
+                const tx = db.transaction(STORE_NAME, 'readonly');
+                const req = tx.objectStore(STORE_NAME).get('main');
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => resolve(null);
+            });
+        } catch (e) {}
+
+        if (!loaded) {
+            try {
+                const raw = localStorage.getItem('kommunalka_full_state_v2');
+                if (raw) loaded = JSON.parse(raw);
+            } catch (e) {}
+        }
+
+        if (loaded) {
+            state.tariffs = loaded.tariffs || { ...DEFAULT_TARIFFS };
+            state.draft = loaded.draft || { cold: '', hot: '', elec: '' };
+            state.history = Array.isArray(loaded.history) ? loaded.history : [];
+        }
+
+        document.getElementById('tCold').value = state.tariffs.cold;
+        document.getElementById('tHot').value = state.tariffs.hot;
+        document.getElementById('tDrain').value = state.tariffs.drain;
+
+        document.getElementById('cold').value = state.draft.cold || '';
+        document.getElementById('hot').value = state.draft.hot || '';
+        document.getElementById('elec').value = state.draft.elec || '';
+
+        calcLive();
+        renderHistory();
+    }
+
+    function parseNum(val) {
+        if (!val) return 0;
+        const clean = String(val).replace(',', '.').replace(/[^0-9.]/g, '');
+        const num = parseFloat(clean);
+        return isNaN(num) ? 0 : num;
+    }
+
+    function toggleSettings() {
+        const card = document.getElementById('settingsCard');
+        if (card.style.display === 'block') {
+            card.style.display = 'none';
+        } else {
+            document.getElementById('tCold').value = state.tariffs.cold;
+            document.getElementById('tHot').value = state.tariffs.hot;
+            document.getElementById('tDrain').value = state.tariffs.drain;
+            card.style.display = 'block';
+        }
+    }
+
+    function saveSettings() {
+        state.tariffs.cold = parseNum(document.getElementById('tCold').value);
+        state.tariffs.hot = parseNum(document.getElementById('tHot').value);
+        state.tariffs.drain = parseNum(document.getElementById('tDrain').value);
+        persistState();
+        toggleSettings();
+        calcLive();
+    }
+
+    function onInputChanged() {
+        state.draft = {
+            cold: document.getElementById('cold').value,
+            hot: document.getElementById('hot').value,
+            elec: document.getElementById('elec').value
+        };
+        persistState();
+        calcLive();
+    }
+
+    function getCalculation() {
+        const cold = parseNum(document.getElementById('cold').value);
+        const hot = parseNum(document.getElementById('hot').value);
+        const elec = parseNum(document.getElementById('elec').value);
+
+        const costCold = cold * state.tariffs.cold;
+        const costHot = hot * state.tariffs.hot;
+        const costDrain = (cold + hot) * state.tariffs.drain;
+        const total = costCold + costHot + costDrain + elec;
+
+        return { cold, hot, elec, costCold, costHot, costDrain, total };
+    }
+
+    function calcLive() {
+        const v = getCalculation();
+        document.getElementById('resCold').innerText = v.costCold.toFixed(2) + ' ₽';
+        document.getElementById('resHot').innerText = v.costHot.toFixed(2) + ' ₽';
+        document.getElementById('resDrain').innerText = v.costDrain.toFixed(2) + ' ₽';
+        document.getElementById('resElec').innerText = v.elec.toFixed(2) + ' ₽';
+        document.getElementById('resTotal').innerText = v.total.toFixed(2) + ' ₽';
+    }
+
+    function saveCalc() {
+        calcLive();
+        const v = getCalculation();
+        const now = new Date();
+        const d = String(now.getDate()).padStart(2, '0');
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const y = String(now.getFullYear()).slice(-2);
+
+        state.history.unshift({
+            date: `${d}.${m}.${y}`,
+            details: `ХВС: ${v.cold} м³, ГВС: ${v.hot} м³, Свет: ${v.elec.toFixed(2)} ₽`,
+            total: v.total.toFixed(2)
+        });
+
+        persistState();
+        renderHistory();
+    }
+
+    function copyResult() {
+        const v = getCalculation();
+        const text = `Коммуналка:\n` +
+            `• Холодная вода (${v.cold} м³): ${v.costCold.toFixed(2)} ₽\n` +
+            `• Горячая вода (${v.hot} м³): ${v.costHot.toFixed(2)} ₽\n` +
+            `• Водоотведение: ${v.costDrain.toFixed(2)} ₽\n` +
+            `• Электроэнергия: ${v.elec.toFixed(2)} ₽\n` +
+            `ИТОГО: ${v.total.toFixed(2)} ₽`;
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = document.getElementById('btnCopy');
+                btn.innerText = '✅ Скопировано!';
+                setTimeout(() => { btn.innerText = '📋 Скопировать расчет'; }, 2000);
+            });
+        }
+    }
+
+    function renderHistory() {
+        const card = document.getElementById('historyCard');
+        const list = document.getElementById('historyList');
+        if (!state.history.length) {
+            card.style.display = 'none';
+            return;
+        }
+        card.style.display = 'block';
+        list.innerHTML = state.history.map(item => `
+            <div class="history-item">
+                <div>
+                    <div style="font-weight:700;">${item.date}</div>
+                    <div class="history-details">${item.details}</div>
+                </div>
+                <div style="font-weight:700; font-size:15px;">${item.total} ₽</div>
+            </div>
+        `).join('');
+    }
+
+    function clearHistory() {
+        state.history = [];
+        persistState();
+        renderHistory();
+    }
+
+    function exportBackup() {
+        const code = JSON.stringify(state);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(code).then(() => {
+                alert('Резервная копия тарифов и истории скопирована в буфер обмена! Сохраните её в Заметки.');
+            });
+        }
+    }
+
+    function importBackup() {
+        const code = prompt('Вставьте скопированный ранее код резервной копии:');
+        if (!code) return;
+        try {
+            const parsed = JSON.parse(code);
+            if (parsed && parsed.tariffs) {
+                state.tariffs = parsed.tariffs;
+                state.draft = parsed.draft || { cold: '', hot: '', elec: '' };
+                state.history = Array.isArray(parsed.history) ? parsed.history : [];
+                persistState();
+                loadState();
+                alert('Данные успешно восстановлены!');
+            }
+        } catch (e) {
+            alert('Неверный формат кода резервной копии.');
+        }
+    }
+
+    loadState();
+</script>
+</body>
+</html>
