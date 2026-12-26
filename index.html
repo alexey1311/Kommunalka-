@@ -411,7 +411,7 @@
     <div class="card">
         <div class="input-group">
             <label>Расчетный месяц</label>
-            <select id="calcMonth" onchange="onInputChanged()"></select>
+            <select id="calcMonth" onchange="onMonthChanged()"></select>
         </div>
         <div class="input-group">
             <label>
@@ -462,7 +462,7 @@
 
             <div class="compare-box" id="compareBox" style="display: none;">
                 <div class="compare-line">
-                    <span id="cmpMonthLabel">К прошлому расчету:</span>
+                    <span id="cmpMonthLabel">К прошлому месяцу:</span>
                     <span id="cmpTotalDiff">—</span>
                 </div>
                 <div class="compare-line">
@@ -477,7 +477,7 @@
 
     <div class="card ai-card" id="aiCard">
         <div class="ai-header">
-            <strong style="font-size: 16px;">Прогноз и контроль нормы</strong>
+            <strong style="font-size: 16px;" id="aiHeaderTitle">Прогноз и контроль нормы</strong>
             <span class="ai-badge" id="aiModelBadge">Офлайн ML</span>
         </div>
         <div class="ai-grid">
@@ -536,6 +536,81 @@
 
     var currentStats = null;
 
+    function parseMonthOrder(monthStr) {
+        if (!monthStr) return null;
+        var parts = String(monthStr).trim().split(/\s+/);
+        if (parts.length < 2) return null;
+        var mName = parts[0].toLowerCase();
+        var year = parseInt(parts[1], 10);
+        if (isNaN(year)) return null;
+        var mIdx = -1;
+        for (var i = 0; i < MONTH_NAMES.length; i++) {
+            if (MONTH_NAMES[i].toLowerCase() === mName) {
+                mIdx = i;
+                break;
+            }
+        }
+        if (mIdx === -1) return null;
+        return year * 12 + mIdx;
+    }
+
+    function formatMonthFromOrder(order) {
+        var year = Math.floor(order / 12);
+        var mIdx = ((order % 12) + 12) % 12;
+        return MONTH_NAMES[mIdx] + ' ' + year;
+    }
+
+    function getChronologicalHistory() {
+        var valid = state.history.filter(function(item) {
+            return item.cold !== undefined && item.hot !== undefined;
+        });
+
+        var reversed = valid.slice().reverse();
+
+        reversed.sort(function(a, b) {
+            var oa = parseMonthOrder(a.month);
+            var ob = parseMonthOrder(b.month);
+            if (oa !== null && ob !== null) return oa - ob;
+            if (oa !== null) return 1;
+            if (ob !== null) return -1;
+            return 0;
+        });
+
+        return reversed;
+    }
+
+    function getReferencePrevRecord(selectedMonthStr) {
+        var chrono = getChronologicalHistory();
+        if (!chrono.length) return null;
+
+        var selOrder = parseMonthOrder(selectedMonthStr);
+        if (selOrder === null) {
+            return chrono[chrono.length - 1];
+        }
+
+        for (var i = chrono.length - 1; i >= 0; i--) {
+            var ord = parseMonthOrder(chrono[i].month);
+            if (ord === selOrder - 1) {
+                return chrono[i];
+            }
+        }
+
+        for (var j = chrono.length - 1; j >= 0; j--) {
+            var ord2 = parseMonthOrder(chrono[j].month);
+            if (ord2 !== null && ord2 < selOrder) {
+                return chrono[j];
+            }
+        }
+
+        for (var k = chrono.length - 1; k >= 0; k--) {
+            if (chrono[k].month !== selectedMonthStr) {
+                return chrono[k];
+            }
+        }
+
+        return null;
+    }
+
     function populateMonthOptions(selectedValue) {
         var select = document.getElementById('calcMonth');
         if (!select) return;
@@ -543,8 +618,9 @@
         var defaultDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
         var defaultLabel = MONTH_NAMES[defaultDate.getMonth()] + ' ' + defaultDate.getFullYear();
 
+        // Диапазон от -36 месяцев (3 года назад) до +60 месяцев (5 лет вперед)
         var options = [];
-        for (var offset = -14; offset <= 2; offset++) {
+        for (var offset = -36; offset <= 60; offset++) {
             var d = new Date(now.getFullYear(), now.getMonth() + offset, 1);
             options.push(MONTH_NAMES[d.getMonth()] + ' ' + d.getFullYear());
         }
@@ -667,12 +743,10 @@
     }
 
     function computeStats() {
-        var valid = state.history.filter(function(item) {
-            return item.cold !== undefined && item.hot !== undefined;
-        });
-        if (valid.length < 2) return null;
+        var chrono = getChronologicalHistory();
+        if (chrono.length < 2) return null;
 
-        var slice = valid.slice(0, 12).reverse();
+        var slice = chrono.slice(-12);
         var n = slice.length;
 
         function calcMeanStd(arr) {
@@ -714,8 +788,13 @@
         var hotThreshold = Math.max(hotStats.std * 2, hotStats.mean * 0.28, 0.6);
         var elecThreshold = Math.max(elecStats.std * 2, elecStats.mean * 0.3, 150);
 
+        var lastItem = slice[slice.length - 1];
+        var lastOrder = parseMonthOrder(lastItem.month);
+        var targetMonthLabel = lastOrder !== null ? formatMonthFromOrder(lastOrder + 1) : 'следующий месяц';
+
         return {
             count: n,
+            targetMonth: targetMonthLabel,
             cold: Object.assign({}, coldStats, { pred: predCold, threshold: coldThreshold }),
             hot: Object.assign({}, hotStats, { pred: predHot, threshold: hotThreshold }),
             elec: Object.assign({}, elecStats, { pred: predElec, threshold: elecThreshold }),
@@ -733,6 +812,8 @@
         }
 
         aiCard.style.display = 'block';
+        document.getElementById('aiHeaderTitle').innerText = 'Прогноз на ' + currentStats.targetMonth.toLowerCase();
+
         var minNorm = Math.max(0, currentStats.total.pred - Math.max(currentStats.total.std, currentStats.total.pred * 0.1));
         var maxNorm = currentStats.total.pred + Math.max(currentStats.total.std, currentStats.total.pred * 0.1);
 
@@ -743,9 +824,8 @@
         document.getElementById('aiPredWater').innerText = '~' + totalWaterPred.toFixed(1) + ' м³';
         document.getElementById('aiPredWaterSplit').innerText = 'ХВС ~' + currentStats.cold.pred.toFixed(1) + ' / ГВС ~' + currentStats.hot.pred.toFixed(1);
 
-        var plural = currentStats.count >= 5 ? 'записей' : 'записи';
         document.getElementById('aiNote').innerText =
-            'Обучено локально на ' + currentStats.count + ' ' + plural + ' истории с учетом актуальных тарифов. При вводе цифр выше нормы появится предупреждение.';
+            'Рассчитано по ' + currentStats.count + ' месяцам в хронологическом порядке календаря. При вводе цифр выше нормы появится предупреждение.';
     }
 
     function checkAnomalies(v) {
@@ -815,6 +895,11 @@
         calcLive();
     }
 
+    function onMonthChanged() {
+        onInputChanged();
+        updateHints();
+    }
+
     function onInputChanged() {
         state.draft = {
             month: document.getElementById('calcMonth').value,
@@ -853,7 +938,8 @@
     }
 
     function updateHints() {
-        var prev = state.history.length ? state.history[0] : null;
+        var selectedMonth = document.getElementById('calcMonth').value;
+        var prev = getReferencePrevRecord(selectedMonth);
         if (!prev || prev.cold === undefined) {
             document.getElementById('hintCold').innerText = '';
             document.getElementById('hintHot').innerText = '';
@@ -861,11 +947,12 @@
             document.getElementById('hintExtra').innerText = '';
             return;
         }
-        document.getElementById('hintCold').innerText = 'прошл: ' + prev.cold + ' м³';
-        document.getElementById('hintHot').innerText = 'прошл: ' + prev.hot + ' м³';
-        document.getElementById('hintElec').innerText = 'прошл: ' + parseNum(prev.elec).toFixed(2) + ' ₽';
+        var tag = prev.month ? prev.month.split(' ')[0].toLowerCase() : 'прошл';
+        document.getElementById('hintCold').innerText = tag + ': ' + prev.cold + ' м³';
+        document.getElementById('hintHot').innerText = tag + ': ' + prev.hot + ' м³';
+        document.getElementById('hintElec').innerText = tag + ': ' + parseNum(prev.elec).toFixed(2) + ' ₽';
         if (parseNum(prev.extra) > 0) {
-            document.getElementById('hintExtra').innerText = 'прошл: ' + parseNum(prev.extra).toFixed(2) + ' ₽';
+            document.getElementById('hintExtra').innerText = tag + ': ' + parseNum(prev.extra).toFixed(2) + ' ₽';
         } else {
             document.getElementById('hintExtra').innerText = '';
         }
@@ -901,16 +988,13 @@
         checkAnomalies(v);
 
         var compareBox = document.getElementById('compareBox');
-        var prev = state.history.length ? state.history[0] : null;
-        if (prev && prev.month === v.month && state.history.length > 1) {
-            prev = state.history[1];
-        }
+        var prev = getReferencePrevRecord(v.month);
 
         if (prev && v.total > 0) {
             var prevTotal = parseNum(prev.total);
             var totalDiff = v.total - prevTotal;
             var prevLabel = prev.month || prev.date || 'прошл.';
-            document.getElementById('cmpMonthLabel').innerText = 'К расчету (' + prevLabel + '):';
+            document.getElementById('cmpMonthLabel').innerText = 'К месяцу (' + prevLabel + '):';
             document.getElementById('cmpTotalDiff').innerHTML = formatDiffBadge(totalDiff, '₽');
 
             if (prev.cold !== undefined && prev.hot !== undefined) {
@@ -936,6 +1020,17 @@
         return str;
     }
 
+    function sortHistoryList() {
+        state.history.sort(function(a, b) {
+            var oa = parseMonthOrder(a.month);
+            var ob = parseMonthOrder(b.month);
+            if (oa !== null && ob !== null) return ob - oa;
+            if (oa !== null) return -1;
+            if (ob !== null) return 1;
+            return 0;
+        });
+    }
+
     function saveCalc() {
         calcLive();
         var v = getCalculation();
@@ -959,7 +1054,25 @@
         };
         entry.details = buildDetailsString(entry);
 
-        state.history.unshift(entry);
+        var existingIdx = -1;
+        for (var i = 0; i < state.history.length; i++) {
+            if (state.history[i].month === v.month) {
+                existingIdx = i;
+                break;
+            }
+        }
+
+        if (existingIdx !== -1) {
+            if (confirm('Запись за «' + v.month + '» уже есть в истории. Заменить её новыми данными?')) {
+                state.history[existingIdx] = entry;
+            } else {
+                state.history.unshift(entry);
+            }
+        } else {
+            state.history.unshift(entry);
+        }
+
+        sortHistoryList();
         persistState();
         refreshAnalytics();
         updateHints();
@@ -1006,6 +1119,7 @@
             card.style.display = 'none';
             return;
         }
+        sortHistoryList();
         card.style.display = 'block';
         list.innerHTML = state.history.map(function(item, idx) {
             var title = item.month ? item.month + ' <span style="font-weight:400; color:var(--subtext); font-size:12px;">(' + item.date + ')</span>' : item.date;
@@ -1203,6 +1317,7 @@
                     state.history = imported.concat(state.history);
                 }
 
+                sortHistoryList();
                 persistState();
                 refreshAnalytics();
                 updateHints();
@@ -1234,6 +1349,7 @@
                 state.tariffs = Object.assign({}, DEFAULT_TARIFFS, parsed.tariffs);
                 state.draft = parsed.draft || { month: '', cold: '', hot: '', elec: '', extra: '' };
                 state.history = Array.isArray(parsed.history) ? parsed.history : [];
+                sortHistoryList();
                 persistState();
                 loadState();
                 alert('Данные успешно восстановлены!');
