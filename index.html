@@ -1,1380 +1,1081 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="Коммуналка">
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7">
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
-    <link rel="apple-touch-icon" href="./icon.png">
-    <link rel="icon" type="image/png" href="./icon.png">
-    <link rel="manifest" href="./manifest.json">
-    <title>Счетчик коммуналки</title>
-    <style>
-        :root {
-            color-scheme: light dark;
-            --bg: #f2f2f7;
-            --card: #ffffff;
-            --input-bg: #fafafa;
-            --primary: #007aff;
-            --success: #34c759;
-            --danger: #ff3b30;
-            --warning: #ff9500;
-            --warning-bg: rgba(255, 149, 0, 0.14);
-            --warning-text: #b25000;
-            --ai-bg: rgba(88, 86, 214, 0.1);
-            --ai-accent: #5856d6;
-            --text: #1c1c1e;
-            --subtext: #8e8e93;
-            --border: #e5e5ea;
-            --copy-bg: rgba(0, 122, 255, 0.1);
-            --status-text: #248a3d;
-            --status-bg: rgba(52, 199, 89, 0.12);
-            --btn-small-bg: #f9f9fb;
-            --shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-            --diff-up: #ff3b30;
-            --diff-down: #34c759;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Коммуналка</title>
+<style>
+:root {
+  --bg: #f2f2f7;
+  --card: rgba(255, 255, 255, 0.85);
+  --card-solid: #ffffff;
+  --input-bg: rgba(118, 118, 128, 0.12);
+  --text: #000000;
+  --subtext: #8e8e93;
+  --border: rgba(60, 60, 67, 0.12);
+  --blue: #007aff;
+  --cyan: #32ade6;
+  --orange: #ff9500;
+  --yellow: #ffcc00;
+  --green: #34c759;
+  --red: #ff3b30;
+  --purple: #af52de;
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.06);
+  --spring: cubic-bezier(0.32, 0.72, 0, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --card: rgba(28, 28, 30, 0.85);
+    --card-solid: #1c1c1e;
+    --input-bg: rgba(118, 118, 128, 0.24);
+    --text: #ffffff;
+    --subtext: #98989d;
+    --border: rgba(84, 84, 88, 0.36);
+    --blue: #0a84ff;
+    --cyan: #64d2ff;
+    --orange: #ff9f0a;
+    --yellow: #ffd60a;
+    --green: #30d158;
+    --red: #ff453a;
+    --purple: #bf5af2;
+    --shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 28px);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+  transition: background 0.3s ease, color 0.3s ease;
+}
+.app { width: 100%; max-width: 440px; }
 
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --bg: #000000;
-                --card: #1c1c1e;
-                --input-bg: #2c2c2e;
-                --primary: #0a84ff;
-                --success: #30d158;
-                --danger: #ff453a;
-                --warning: #ff9f0a;
-                --warning-bg: rgba(255, 159, 10, 0.18);
-                --warning-text: #ffb340;
-                --ai-bg: rgba(94, 92, 230, 0.18);
-                --ai-accent: #7d7aff;
-                --text: #ffffff;
-                --subtext: #98989d;
-                --border: #38383a;
-                --copy-bg: rgba(10, 132, 255, 0.18);
-                --status-text: #32d74b;
-                --status-bg: rgba(48, 209, 88, 0.16);
-                --btn-small-bg: #2c2c2e;
-                --shadow: none;
-                --diff-up: #ff453a;
-                --diff-down: #30d158;
-            }
-        }
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.title-wrap h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+}
+.pill-btn {
+  background: var(--card);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 0.5px solid var(--border);
+  color: var(--blue);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: transform 0.2s var(--spring), opacity 0.2s;
+}
+.pill-btn:active { transform: scale(0.92); opacity: 0.7; }
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: var(--bg);
-            color: var(--text);
-            margin: 0;
-            padding: 16px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            -webkit-tap-highlight-color: transparent;
-            transition: background-color 0.2s ease, color 0.2s ease;
-        }
-        .container {
-            width: 100%;
-            max-width: 420px;
-        }
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 12px;
-            gap: 8px;
-        }
-        h1 { font-size: 24px; margin: 0; }
-        .header-actions {
-            display: flex;
-            gap: 6px;
-        }
-        .btn-settings {
-            background: var(--card);
-            border: 1px solid var(--border);
-            padding: 8px 12px;
-            border-radius: 10px;
-            font-size: 14px;
-            color: var(--primary);
-            cursor: pointer;
-            font-weight: 600;
-        }
-        .btn-settings:active { opacity: 0.75; }
-        .status-bar {
-            font-size: 12px;
-            color: var(--status-text);
-            background: var(--status-bg);
-            padding: 6px 10px;
-            border-radius: 8px;
-            text-align: center;
-            margin-bottom: 14px;
-            display: none;
-        }
-        .card {
-            background: var(--card);
-            border-radius: 16px;
-            padding: 16px;
-            box-shadow: var(--shadow);
-            margin-bottom: 16px;
-        }
-        .input-group { margin-bottom: 14px; }
-        .input-group label {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 14px;
-            color: var(--subtext);
-            margin-bottom: 6px;
-        }
-        .prev-hint {
-            font-size: 12px;
-            color: var(--subtext);
-            opacity: 0.85;
-        }
-        input, select {
-            width: 100%;
-            box-sizing: border-box;
-            padding: 12px;
-            font-size: 17px;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            background: var(--input-bg);
-            outline: none;
-            color: var(--text);
-            font-family: inherit;
-        }
-        input:focus, select:focus {
-            border-color: var(--primary);
-        }
-        .anomaly-banner {
-            display: none;
-            margin-top: 12px;
-            padding: 10px 12px;
-            border-radius: 10px;
-            background: var(--warning-bg);
-            color: var(--warning-text);
-            font-size: 13px;
-            line-height: 1.4;
-            border: 1px solid rgba(255, 149, 0, 0.3);
-        }
-        .anomaly-banner strong {
-            display: block;
-            margin-bottom: 2px;
-        }
-        .btn-main {
-            width: 100%;
-            padding: 14px;
-            font-size: 17px;
-            font-weight: 600;
-            color: #fff;
-            background: var(--success);
-            border: none;
-            border-radius: 12px;
-            cursor: pointer;
-            margin-top: 6px;
-        }
-        .btn-main:active { opacity: 0.85; }
-        .btn-copy {
-            width: 100%;
-            padding: 12px;
-            font-size: 15px;
-            font-weight: 600;
-            color: var(--primary);
-            background: var(--copy-bg);
-            border: none;
-            border-radius: 10px;
-            cursor: pointer;
-            margin-top: 12px;
-        }
-        .btn-copy:active { opacity: 0.75; }
-        .result-box {
-            margin-top: 16px;
-            padding-top: 16px;
-            border-top: 1px solid var(--border);
-        }
-        .row {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 8px;
-            font-size: 15px;
-        }
-        .total-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-            margin-top: 12px;
-            padding-top: 12px;
-            border-top: 1px dashed var(--border);
-            font-size: 20px;
-            font-weight: 700;
-            color: var(--primary);
-        }
-        .compare-box {
-            margin-top: 8px;
-            font-size: 13px;
-            color: var(--subtext);
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-            background: var(--input-bg);
-            padding: 10px 12px;
-            border-radius: 10px;
-        }
-        .compare-line {
-            display: flex;
-            justify-content: space-between;
-        }
-        .diff-up { color: var(--diff-up); font-weight: 600; }
-        .diff-down { color: var(--diff-down); font-weight: 600; }
-        .diff-neutral { color: var(--subtext); font-weight: 600; }
+.card {
+  background: var(--card);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 0.5px solid var(--border);
+  border-radius: 22px;
+  padding: 18px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+  animation: fadeUp 0.45s var(--spring) both;
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
 
-        .ai-card {
-            display: none;
-            border: 1px solid rgba(88, 86, 214, 0.25);
-        }
-        .ai-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
-        }
-        .ai-badge {
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
-            color: var(--ai-accent);
-            background: var(--ai-bg);
-            padding: 4px 8px;
-            border-radius: 6px;
-        }
-        .ai-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-top: 8px;
-        }
-        .ai-metric {
-            background: var(--input-bg);
-            padding: 10px 12px;
-            border-radius: 10px;
-        }
-        .ai-metric-label {
-            font-size: 12px;
-            color: var(--subtext);
-            margin-bottom: 4px;
-        }
-        .ai-metric-val {
-            font-size: 16px;
-            font-weight: 700;
-            color: var(--text);
-        }
-        .ai-metric-sub {
-            font-size: 11px;
-            color: var(--subtext);
-            margin-top: 2px;
-        }
-        .ai-note {
-            font-size: 12px;
-            color: var(--subtext);
-            margin-top: 10px;
-            line-height: 1.35;
-        }
+.month-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 0.5px solid var(--border);
+}
+.month-row span { font-size: 15px; font-weight: 500; color: var(--subtext); }
+select.ios-select {
+  appearance: none;
+  background: var(--input-bg);
+  color: var(--blue);
+  border: none;
+  border-radius: 12px;
+  padding: 8px 14px;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  outline: none;
+}
 
-        .history-item {
-            font-size: 13px;
-            padding: 12px 0;
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-        }
-        .history-item:last-child { border-bottom: none; }
-        .history-info {
-            flex: 1;
-            min-width: 0;
-        }
-        .history-title {
-            font-weight: 700;
-            font-size: 14px;
-            margin-bottom: 2px;
-        }
-        .history-details {
-            color: var(--subtext);
-            font-size: 12px;
-            line-height: 1.35;
-        }
-        .history-right {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-shrink: 0;
-        }
-        .btn-del-item {
-            background: none;
-            border: none;
-            color: var(--subtext);
-            font-size: 16px;
-            cursor: pointer;
-            padding: 6px 8px;
-            border-radius: 8px;
-            line-height: 1;
-        }
-        .btn-del-item:active {
-            background: rgba(255, 59, 48, 0.15);
-            color: var(--danger);
-        }
-        .btn-clear {
-            background: none;
-            border: none;
-            color: var(--danger);
-            font-size: 13px;
-            cursor: pointer;
-            padding: 4px;
-        }
-        .settings-card {
-            display: none;
-            border: 2px solid var(--primary);
-        }
-        .backup-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-top: 12px;
-            padding-top: 12px;
-            border-top: 1px solid var(--border);
-        }
-        .btn-small {
-            padding: 10px 8px;
-            font-size: 13px;
-            font-weight: 600;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-            background: var(--btn-small-bg);
-            color: var(--text);
-            cursor: pointer;
-            text-align: center;
-        }
-        .btn-small:active { opacity: 0.75; }
-        .btn-excel {
-            background: var(--copy-bg);
-            color: var(--primary);
-            border-color: transparent;
-        }
-    </style>
+.field { margin-bottom: 14px; }
+.field-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+.field-label { font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.hint-prev { font-size: 12px; color: var(--subtext); }
+.ios-input {
+  width: 100%;
+  background: var(--input-bg);
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s, background 0.2s, transform 0.2s var(--spring);
+}
+.ios-input:focus {
+  border-color: var(--blue);
+  background: var(--card-solid);
+  transform: scale(1.01);
+}
+
+.summary-panel {
+  background: var(--input-bg);
+  border-radius: 18px;
+  padding: 16px;
+  margin-top: 16px;
+}
+.total-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.total-label { font-size: 13px; color: var(--subtext); text-transform: uppercase; letter-spacing: 0.4px; }
+.total-num {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  font-variant-numeric: tabular-nums;
+}
+.delta-pill {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: rgba(142, 142, 147, 0.16);
+  color: var(--subtext);
+}
+.delta-up { background: rgba(255, 59, 48, 0.15); color: var(--red); }
+.delta-down { background: rgba(52, 199, 89, 0.15); color: var(--green); }
+
+.bar-track {
+  height: 8px;
+  border-radius: 6px;
+  background: rgba(142, 142, 147, 0.2);
+  overflow: hidden;
+  display: flex;
+  margin: 12px 0;
+  gap: 2px;
+}
+.bar-seg { height: 100%; transition: width 0.45s var(--spring); border-radius: 3px; }
+
+.breakdown { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; font-size: 13px; }
+.bd-item { display: flex; justify-content: space-between; color: var(--subtext); }
+.bd-item b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.anomaly-box {
+  display: none;
+  margin-top: 12px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: rgba(255, 149, 0, 0.15);
+  border: 0.5px solid rgba(255, 149, 0, 0.4);
+  color: var(--orange);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  animation: fadeUp 0.3s var(--spring);
+}
+
+.btn-row { display: flex; gap: 10px; margin-top: 16px; }
+.btn-save {
+  flex: 1;
+  background: var(--blue);
+  color: #fff;
+  border: none;
+  border-radius: 15px;
+  padding: 15px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s var(--spring), opacity 0.2s;
+}
+.btn-save:active { transform: scale(0.96); opacity: 0.85; }
+.btn-copy {
+  background: var(--input-bg);
+  color: var(--text);
+  border: none;
+  border-radius: 15px;
+  padding: 0 16px;
+  font-size: 18px;
+  cursor: pointer;
+  transition: transform 0.2s var(--spring);
+}
+.btn-copy:active { transform: scale(0.92); }
+
+.forecast-card {
+  display: none;
+  background: linear-gradient(135deg, rgba(10,132,255,0.12), rgba(175,82,222,0.12));
+  border: 0.5px solid rgba(10,132,255,0.28);
+}
+.fc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.fc-badge { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--purple); letter-spacing: 0.5px; }
+.fc-val { font-size: 22px; font-weight: 700; margin: 2px 0; }
+.fc-sub { font-size: 13px; color: var(--subtext); }
+
+.chart-wrap {
+  margin: 14px 0 16px;
+  padding: 12px;
+  background: var(--input-bg);
+  border-radius: 16px;
+}
+.chart-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 110px;
+  padding-top: 18px;
+}
+.c-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  justify-content: flex-end;
+  cursor: pointer;
+}
+.c-val { font-size: 10px; color: var(--subtext); margin-bottom: 4px; font-weight: 600; }
+.c-bar {
+  width: 100%;
+  max-width: 28px;
+  background: var(--blue);
+  border-radius: 7px 7px 4px 4px;
+  min-height: 6px;
+  transition: height 0.5s var(--spring), background 0.2s, transform 0.2s;
+  opacity: 0.75;
+}
+.c-col.active .c-bar, .c-col:active .c-bar { opacity: 1; background: var(--green); transform: scaleY(1.04); }
+.c-lbl { font-size: 11px; color: var(--subtext); margin-top: 6px; font-weight: 500; }
+
+.hist-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.hist-head h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.year-stat { font-size: 13px; color: var(--subtext); margin-bottom: 12px; }
+.h-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 10px;
+  margin: 0 -10px;
+  border-radius: 14px;
+  border-bottom: 0.5px solid var(--border);
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s;
+}
+.h-item:active { background: var(--input-bg); transform: scale(0.98); }
+.h-item:last-child { border-bottom: none; }
+.h-title { font-size: 15px; font-weight: 600; }
+.h-sub { font-size: 12px; color: var(--subtext); margin-top: 2px; }
+.h-right { display: flex; align-items: center; gap: 10px; }
+.h-sum { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.btn-del {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 59, 48, 0.12);
+  color: var(--red);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.io-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.btn-sec {
+  background: var(--input-bg);
+  color: var(--blue);
+  border: none;
+  border-radius: 12px;
+  padding: 11px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-sec:active { opacity: 0.7; }
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+.sheet {
+  width: 100%;
+  max-width: 460px;
+  background: var(--card-solid);
+  border-radius: 26px 26px 0 0;
+  padding: 12px 20px calc(env(safe-area-inset-bottom) + 24px);
+  transform: translateY(100%);
+  transition: transform 0.42s var(--spring);
+}
+.sheet-backdrop.open .sheet { transform: translateY(0); }
+.grabber { width: 38px; height: 5px; border-radius: 3px; background: var(--subtext); opacity: 0.35; margin: 0 auto 14px; }
+
+.toast {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 12px);
+  left: 50%;
+  transform: translate(-50%, -80px);
+  background: var(--card-solid);
+  border: 0.5px solid var(--border);
+  box-shadow: var(--shadow);
+  padding: 10px 18px;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  z-index: 200;
+  transition: transform 0.4s var(--spring);
+}
+.toast.show { transform: translate(-50%, 0); }
+</style>
 </head>
 <body>
 
-<div class="container">
-    <div class="header">
-        <h1>Коммуналка</h1>
-        <div class="header-actions">
-            <button type="button" class="btn-settings" id="btnUpdate" onclick="forceUpdateApp()" title="Обновить версию">🔄</button>
-            <button type="button" class="btn-settings" onclick="toggleSettings()">⚙️ Тарифы</button>
-        </div>
-    </div>
-    <div class="status-bar" id="offlineStatus">✓ Офлайн-режим активен — работает без интернета</div>
+<div class="toast" id="toast">Готово</div>
 
-    <!-- Настройки тарифов и постоянных платежей -->
-    <div class="card settings-card" id="settingsCard">
-        <div class="header" style="margin-bottom: 12px;">
-            <strong style="font-size: 17px;">Тарифы и услуги</strong>
-            <button type="button" onclick="toggleSettings()" style="background:none; border:none; font-size:20px; color:var(--subtext); cursor:pointer;">✕</button>
-        </div>
-        <div class="input-group">
-            <label>Холодная вода (₽ за 1 м³)</label>
-            <input type="text" id="tCold" inputmode="decimal" value="73.79">
-        </div>
-        <div class="input-group">
-            <label>Горячая вода (₽ за 1 м³)</label>
-            <input type="text" id="tHot" inputmode="decimal" value="389.96">
-        </div>
-        <div class="input-group">
-            <label>Водоотведение (₽ за 1 м³, если нет — 0)</label>
-            <input type="text" id="tDrain" inputmode="decimal" value="60.24">
-        </div>
-        <div class="input-group">
-            <label>Название доп. поля (интернет / домофон)</label>
-            <input type="text" id="tExtraLabel" value="Интернет / Доп. услуги">
-        </div>
-        <div class="input-group">
-            <label>Фиксированная сумма по умолчанию (₽)</label>
-            <input type="text" id="tExtraDefault" inputmode="decimal" placeholder="0.00">
-        </div>
-        <button type="button" class="btn-main" style="background: var(--primary);" onclick="saveSettings()">Сохранить настройки</button>
+<div class="app">
+  <div class="top-bar">
+    <div class="title-wrap">
+      <h1>Коммуналка</h1>
+    </div>
+    <button class="pill-btn" onclick="openSheet()">⚙️ Тарифы</button>
+  </div>
+
+  <div class="card">
+    <div class="month-row">
+      <span>Расчетный месяц</span>
+      <select class="ios-select" id="monthSelect" onchange="onMonthChange()"></select>
     </div>
 
-    <div class="card">
-        <div class="input-group">
-            <label>Расчетный месяц</label>
-            <select id="calcMonth" onchange="onMonthChanged()"></select>
-        </div>
-        <div class="input-group">
-            <label>
-                <span>Холодная вода (м³)</span>
-                <span class="prev-hint" id="hintCold"></span>
-            </label>
-            <input type="text" id="cold" inputmode="decimal" placeholder="0.0" oninput="onInputChanged()">
-        </div>
-        <div class="input-group">
-            <label>
-                <span>Горячая вода (м³)</span>
-                <span class="prev-hint" id="hintHot"></span>
-            </label>
-            <input type="text" id="hot" inputmode="decimal" placeholder="0.0" oninput="onInputChanged()">
-        </div>
-        <div class="input-group">
-            <label>
-                <span>Электроэнергия (сумма, ₽)</span>
-                <span class="prev-hint" id="hintElec"></span>
-            </label>
-            <input type="text" id="elec" inputmode="decimal" placeholder="0.00" oninput="onInputChanged()">
-        </div>
-        <div class="input-group">
-            <label>
-                <span id="extraFieldLabel">Интернет / Доп. услуги (₽)</span>
-                <span class="prev-hint" id="hintExtra"></span>
-            </label>
-            <input type="text" id="extra" inputmode="decimal" placeholder="0.00" oninput="onInputChanged()">
-        </div>
-
-        <div class="anomaly-banner" id="anomalyBanner">
-            <strong>⚠️ Обнаружено отклонение от нормы</strong>
-            <span id="anomalyText"></span>
-        </div>
-
-        <button type="button" class="btn-main" onclick="saveCalc()">Посчитать и сохранить</button>
-
-        <div class="result-box" id="resultBox">
-            <div class="row"><span>Холодная вода:</span><span id="resCold">0.00 ₽</span></div>
-            <div class="row"><span>Горячая вода:</span><span id="resHot">0.00 ₽</span></div>
-            <div class="row"><span>Водоотведение:</span><span id="resDrain">0.00 ₽</span></div>
-            <div class="row"><span>Электроэнергия:</span><span id="resElec">0.00 ₽</span></div>
-            <div class="row" id="resExtraRow" style="display: none;">
-                <span id="resExtraName">Доп. услуги:</span>
-                <span id="resExtra">0.00 ₽</span>
-            </div>
-            <div class="total-row"><span>ИТОГО:</span><span id="resTotal">0.00 ₽</span></div>
-
-            <div class="compare-box" id="compareBox" style="display: none;">
-                <div class="compare-line">
-                    <span id="cmpMonthLabel">К прошлому месяцу:</span>
-                    <span id="cmpTotalDiff">—</span>
-                </div>
-                <div class="compare-line">
-                    <span>Расход воды (ХВС + ГВС):</span>
-                    <span id="cmpWaterDiff">—</span>
-                </div>
-            </div>
-
-            <button type="button" class="btn-copy" id="btnCopy" onclick="copyResult()">📋 Скопировать расчет</button>
-        </div>
+    <div class="field">
+      <div class="field-head">
+        <span class="field-label"><i class="dot" style="background:var(--cyan)"></i>Холодная вода (м³)</span>
+        <span class="hint-prev" id="prevCold"></span>
+      </div>
+      <input type="text" inputmode="decimal" class="ios-input" id="inCold" placeholder="0.00" oninput="recalc()">
     </div>
 
-    <div class="card ai-card" id="aiCard">
-        <div class="ai-header">
-            <strong style="font-size: 16px;" id="aiHeaderTitle">Прогноз и контроль нормы</strong>
-            <span class="ai-badge" id="aiModelBadge">Офлайн ML</span>
-        </div>
-        <div class="ai-grid">
-            <div class="ai-metric">
-                <div class="ai-metric-label">Ожидаемый платеж</div>
-                <div class="ai-metric-val" id="aiPredTotal">—</div>
-                <div class="ai-metric-sub" id="aiPredRange">Коридор нормы: —</div>
-            </div>
-            <div class="ai-metric">
-                <div class="ai-metric-label">Средний расход воды</div>
-                <div class="ai-metric-val" id="aiPredWater">—</div>
-                <div class="ai-metric-sub" id="aiPredWaterSplit">ХВС / ГВС: —</div>
-            </div>
-        </div>
-        <div class="ai-note" id="aiNote"></div>
+    <div class="field">
+      <div class="field-head">
+        <span class="field-label"><i class="dot" style="background:var(--orange)"></i>Горячая вода (м³)</span>
+        <span class="hint-prev" id="prevHot"></span>
+      </div>
+      <input type="text" inputmode="decimal" class="ios-input" id="inHot" placeholder="0.00" oninput="recalc()">
     </div>
 
-    <div class="card" id="historyCard" style="display: none;">
-        <div class="header" style="margin-bottom: 8px;">
-            <strong style="font-size: 16px;">История расчетов</strong>
-            <button type="button" class="btn-clear" onclick="clearHistory()">Очистить всё</button>
-        </div>
-        <div id="historyList"></div>
-        <div class="backup-grid">
-            <button type="button" class="btn-small btn-excel" onclick="exportCSV()">📊 Экспорт в Excel (CSV)</button>
-            <button type="button" class="btn-small btn-excel" onclick="triggerCSVImport()">📂 Импорт из CSV</button>
-            <button type="button" class="btn-small" onclick="exportBackup()">📤 Код копии</button>
-            <button type="button" class="btn-small" onclick="importBackup()">📥 Вставить код</button>
-        </div>
-        <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display: none;" onchange="handleCSVFile(event)">
+    <div class="field">
+      <div class="field-head">
+        <span class="field-label"><i class="dot" style="background:var(--yellow)"></i>Электроэнергия (₽)</span>
+        <span class="hint-prev" id="prevElec"></span>
+      </div>
+      <input type="text" inputmode="decimal" class="ios-input" id="inElec" placeholder="0.00" oninput="recalc()">
     </div>
+
+    <div class="field" style="margin-bottom:0;">
+      <div class="field-head">
+        <span class="field-label"><i class="dot" style="background:var(--purple)"></i><span id="extraLabel">Доп. услуги (₽)</span></span>
+        <span class="hint-prev" id="prevExtra"></span>
+      </div>
+      <input type="text" inputmode="decimal" class="ios-input" id="inExtra" placeholder="0.00" oninput="recalc()">
+    </div>
+
+    <div class="summary-panel">
+      <div class="total-hero">
+        <div>
+          <div class="total-label">Итого к оплате</div>
+          <div class="total-num" id="outTotal">0.00 ₽</div>
+        </div>
+        <div class="delta-pill" id="deltaBadge" style="display:none;"></div>
+      </div>
+
+      <div class="bar-track">
+        <div class="bar-seg" id="segCold" style="background:var(--cyan);width:0%"></div>
+        <div class="bar-seg" id="segHot" style="background:var(--orange);width:0%"></div>
+        <div class="bar-seg" id="segDrain" style="background:var(--blue);width:0%"></div>
+        <div class="bar-seg" id="segElec" style="background:var(--yellow);width:0%"></div>
+        <div class="bar-seg" id="segExtra" style="background:var(--purple);width:0%"></div>
+      </div>
+
+      <div class="breakdown">
+        <div class="bd-item"><span>ХВС:</span><b id="outCold">0.00 ₽</b></div>
+        <div class="bd-item"><span>ГВС:</span><b id="outHot">0.00 ₽</b></div>
+        <div class="bd-item"><span>Водоотвод:</span><b id="outDrain">0.00 ₽</b></div>
+        <div class="bd-item"><span>Свет + доп:</span><b id="outElecExtra">0.00 ₽</b></div>
+      </div>
+    </div>
+
+    <div class="anomaly-box" id="anomalyBox"></div>
+
+    <div class="btn-row">
+      <button class="btn-save" onclick="saveRecord()">Посчитать и сохранить</button>
+      <button class="btn-copy" onclick="copyReceipt()" title="Скопировать расчет">📋</button>
+    </div>
+  </div>
+
+  <div class="card forecast-card" id="forecastCard">
+    <div class="fc-head">
+      <span class="fc-badge">✦ Локальный прогноз</span>
+      <span class="fc-badge" id="fcMonthTag" style="color:var(--blue)"></span>
+    </div>
+    <div class="fc-val" id="fcTotal">~ 0 ₽</div>
+    <div class="fc-sub" id="fcDetails"></div>
+  </div>
+
+  <div class="card" id="historyCard" style="display:none;">
+    <div class="hist-head">
+      <h2>История и динамика</h2>
+      <button class="pill-btn" style="color:var(--red);padding:5px 10px;font-size:12px;" onclick="clearAllHistory()">Очистить</button>
+    </div>
+    <div class="year-stat" id="yearStat"></div>
+
+    <div class="chart-wrap" id="chartWrap">
+      <div class="chart-bars" id="chartBars"></div>
+    </div>
+
+    <div id="historyList"></div>
+
+    <div class="io-grid">
+      <button class="btn-sec" onclick="exportCSV()">📊 В Excel / Файлы</button>
+      <button class="btn-sec" onclick="document.getElementById('csvFile').click()">📂 Импорт CSV</button>
+    </div>
+    <input type="file" id="csvFile" accept=".csv,text/csv" style="display:none" onchange="importCSV(event)">
+  </div>
+</div>
+
+<div class="sheet-backdrop" id="sheetBackdrop" onclick="if(event.target===this)closeSheet()">
+  <div class="sheet">
+    <div class="grabber"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <strong style="font-size:20px;">Тарифы и услуги</strong>
+      <button class="pill-btn" onclick="closeSheet()">Готово</button>
+    </div>
+    <div class="field">
+      <div class="field-head"><span class="field-label">Холодная вода (₽/м³)</span></div>
+      <input type="text" inputmode="decimal" class="ios-input" id="tCold">
+    </div>
+    <div class="field">
+      <div class="field-head"><span class="field-label">Горячая вода (₽/м³)</span></div>
+      <input type="text" inputmode="decimal" class="ios-input" id="tHot">
+    </div>
+    <div class="field">
+      <div class="field-head"><span class="field-label">Водоотведение (₽/м³)</span></div>
+      <input type="text" inputmode="decimal" class="ios-input" id="tDrain">
+    </div>
+    <div class="field">
+      <div class="field-head"><span class="field-label">Название доп. услуги</span></div>
+      <input type="text" class="ios-input" id="tExtraName" placeholder="Например: Интернет">
+    </div>
+    <div class="field">
+      <div class="field-head"><span class="field-label">Фиксированная сумма доп. услуги (₽)</span></div>
+      <input type="text" inputmode="decimal" class="ios-input" id="tExtraDefault" placeholder="0.00">
+    </div>
+    <button class="btn-save" style="width:100%;margin-top:6px;" onclick="saveTariffs()">Сохранить настройки</button>
+  </div>
 </div>
 
 <script>
-    var DB_NAME = 'KommunalkaOfflineDB';
-    var DB_VERSION = 1;
-    var STORE_NAME = 'app_state';
-    var DEFAULT_TARIFFS = {
-        cold: 73.79,
-        hot: 389.96,
-        drain: 60.24,
-        extraLabel: 'Интернет / Доп. услуги',
-        extraDefault: ''
+const MONTHS_RU = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const MONTHS_SHORT = ['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
+
+let state = {
+  tariffs: { cold: 73.79, hot: 389.96, drain: 60.24, extraName: 'Доп. услуги', extraDefault: 0 },
+  history: [],
+  draft: { monthKey: '', cold: '', hot: '', elec: '', extra: '' }
+};
+
+let displayedTotal = 0;
+let animFrame = null;
+
+function parseNum(val) {
+  if (typeof val === 'number') return isNaN(val) ? 0 : Math.max(0, val);
+  if (!val) return 0;
+  const cleaned = String(val)
+    .replace(/[\s  ]/g, '')
+    .replace(/,/g, '.')
+    .replace(/[^0-9.]/g, '');
+  const parts = cleaned.split('.');
+  const normalized = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : cleaned;
+  const n = parseFloat(normalized);
+  return isNaN(n) ? 0 : Math.max(0, n);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+const DB_NAME = 'KommunalkaAppleDB';
+function idbSave(data) {
+  try { localStorage.setItem('kommunalka_v16', JSON.stringify(data)); } catch (e) {}
+  try {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = (e) => e.target.result.createObjectStore('store');
+    req.onsuccess = (e) => {
+      const tx = e.target.result.transaction('store', 'readwrite');
+      tx.objectStore('store').put(data, 'state');
     };
+  } catch (e) {}
+}
 
-    var MONTH_NAMES = [
-        'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
-        'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
-    ];
+function idbLoad() {
+  return new Promise((resolve) => {
+    let lsData = null;
+    try {
+      lsData = JSON.parse(localStorage.getItem('kommunalka_v16')) ||
+               JSON.parse(localStorage.getItem('kommunalka_v15')) ||
+               JSON.parse(localStorage.getItem('kommunalka_v14'));
+    } catch (e) {}
+    try {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = (e) => e.target.result.createObjectStore('store');
+      req.onsuccess = (e) => {
+        const tx = e.target.result.transaction('store', 'readonly');
+        const getReq = tx.objectStore('store').get('state');
+        getReq.onsuccess = () => resolve(getReq.result || lsData);
+        getReq.onerror = () => resolve(lsData);
+      };
+      req.onerror = () => resolve(lsData);
+    } catch (e) { resolve(lsData); }
+  });
+}
 
-    var state = {
-        tariffs: Object.assign({}, DEFAULT_TARIFFS),
-        draft: { month: '', cold: '', hot: '', elec: '', extra: '' },
-        history: []
-    };
+function getDefaultMonthKey() {
+  const d = new Date();
+  d.setMonth(d.getMonth() - 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
 
-    var currentStats = null;
+function formatMonthKey(key) {
+  if (!key || !key.includes('-')) return key || 'Без месяца';
+  const [y, m] = key.split('-').map(Number);
+  return `${MONTHS_RU[m - 1]} ${y}`;
+}
 
-    function parseMonthOrder(monthStr) {
-        if (!monthStr) return null;
-        var parts = String(monthStr).trim().split(/\s+/);
-        if (parts.length < 2) return null;
-        var mName = parts[0].toLowerCase();
-        var year = parseInt(parts[1], 10);
-        if (isNaN(year)) return null;
-        var mIdx = -1;
-        for (var i = 0; i < MONTH_NAMES.length; i++) {
-            if (MONTH_NAMES[i].toLowerCase() === mName) {
-                mIdx = i;
-                break;
-            }
-        }
-        if (mIdx === -1) return null;
-        return year * 12 + mIdx;
+function nextMonthKey(key) {
+  const [y, m] = key.split('-').map(Number);
+  const d = new Date(y, m, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function prevMonthKey(key) {
+  const [y, m] = key.split('-').map(Number);
+  const d = new Date(y, m - 2, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function buildMonthOptions() {
+  const sel = document.getElementById('monthSelect');
+  sel.innerHTML = '';
+  const now = new Date();
+  const startYear = now.getFullYear() - 3;
+  const endYear = now.getFullYear() + 5;
+  for (let y = endYear; y >= startYear; y--) {
+    for (let m = 12; m >= 1; m--) {
+      const key = `${y}-${String(m).padStart(2, '0')}`;
+      const opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = `${MONTHS_RU[m - 1]} ${y}`;
+      sel.appendChild(opt);
+    }
+  }
+}
+
+function setMonthSafe(key) {
+  const sel = document.getElementById('monthSelect');
+  if ([...sel.options].some(o => o.value === key)) {
+    sel.value = key;
+  } else {
+    sel.value = getDefaultMonthKey();
+  }
+}
+
+function animateTotal(target) {
+  if (animFrame) cancelAnimationFrame(animFrame);
+  const start = displayedTotal;
+  const diff = target - start;
+  if (Math.abs(diff) < 0.01) {
+    displayedTotal = target;
+    document.getElementById('outTotal').textContent = target.toFixed(2) + ' ₽';
+    return;
+  }
+  const t0 = performance.now();
+  const duration = 260;
+  function step(now) {
+    const p = Math.min(1, (now - t0) / duration);
+    const ease = 1 - Math.pow(1 - p, 3);
+    displayedTotal = start + diff * ease;
+    document.getElementById('outTotal').textContent = displayedTotal.toFixed(2) + ' ₽';
+    if (p < 1) animFrame = requestAnimationFrame(step);
+    else displayedTotal = target;
+  }
+  animFrame = requestAnimationFrame(step);
+}
+
+function getPrevRecord(monthKey) {
+  const pKey = prevMonthKey(monthKey);
+  const exact = state.history.find(r => r.monthKey === pKey);
+  if (exact) return exact;
+  return state.history.find(r => r.monthKey < monthKey) || null;
+}
+
+function onMonthChange() {
+  updatePrevHints();
+  recalc();
+}
+
+function updatePrevHints() {
+  const mKey = document.getElementById('monthSelect').value;
+  const prev = getPrevRecord(mKey);
+  document.getElementById('prevCold').textContent = prev ? `прошл: ${prev.cold} м³` : '';
+  document.getElementById('prevHot').textContent = prev ? `прошл: ${prev.hot} м³` : '';
+  document.getElementById('prevElec').textContent = prev ? `прошл: ${prev.elec.toFixed(2)} ₽` : '';
+  document.getElementById('prevExtra').textContent = prev ? `прошл: ${(prev.extra || 0).toFixed(2)} ₽` : '';
+}
+
+function recalc() {
+  const mKey = document.getElementById('monthSelect').value;
+  const cold = parseNum(document.getElementById('inCold').value);
+  const hot = parseNum(document.getElementById('inHot').value);
+  const elec = parseNum(document.getElementById('inElec').value);
+  const extra = parseNum(document.getElementById('inExtra').value);
+
+  const cCold = cold * state.tariffs.cold;
+  const cHot = hot * state.tariffs.hot;
+  const cDrain = (cold + hot) * state.tariffs.drain;
+  const total = cCold + cHot + cDrain + elec + extra;
+
+  document.getElementById('outCold').textContent = cCold.toFixed(2) + ' ₽';
+  document.getElementById('outHot').textContent = cHot.toFixed(2) + ' ₽';
+  document.getElementById('outDrain').textContent = cDrain.toFixed(2) + ' ₽';
+  document.getElementById('outElecExtra').textContent = (elec + extra).toFixed(2) + ' ₽';
+  animateTotal(total);
+
+  const denom = total > 0 ? total : 1;
+  document.getElementById('segCold').style.width = (cCold / denom * 100) + '%';
+  document.getElementById('segHot').style.width = (cHot / denom * 100) + '%';
+  document.getElementById('segDrain').style.width = (cDrain / denom * 100) + '%';
+  document.getElementById('segElec').style.width = (elec / denom * 100) + '%';
+  document.getElementById('segExtra').style.width = (extra / denom * 100) + '%';
+
+  const prev = getPrevRecord(mKey);
+  const badge = document.getElementById('deltaBadge');
+  if (prev && total > 0) {
+    const diff = total - prev.total;
+    badge.style.display = 'inline-block';
+    badge.className = 'delta-pill ' + (diff > 0.5 ? 'delta-up' : (diff < -0.5 ? 'delta-down' : ''));
+    const sign = diff > 0 ? '▲ +' : (diff < 0 ? '▼ ' : '');
+    badge.textContent = `${sign}${diff.toFixed(0)} ₽ к прошл.`;
+  } else {
+    badge.style.display = 'none';
+  }
+
+  checkAnomalies(mKey, cold, hot, elec);
+
+  state.draft = {
+    monthKey: mKey,
+    cold: document.getElementById('inCold').value,
+    hot: document.getElementById('inHot').value,
+    elec: document.getElementById('inElec').value,
+    extra: document.getElementById('inExtra').value
+  };
+  idbSave(state);
+}
+
+function checkAnomalies(mKey, cold, hot, elec) {
+  const box = document.getElementById('anomalyBox');
+  if (state.history.length < 2 || (cold === 0 && hot === 0 && elec === 0)) {
+    box.style.display = 'none';
+    return;
+  }
+  const targetM = Number(mKey.split('-')[1]);
+  const warnings = [];
+
+  function isHigh(val, field, minBuffer) {
+    if (val <= 0) return false;
+    const sameSeason = state.history.filter(r => Number(r.monthKey.split('-')[1]) === targetM && r.monthKey !== mKey);
+    const sample = sameSeason.length >= 1 ? sameSeason : state.history.filter(r => r.monthKey !== mKey).slice(0, 8);
+    if (!sample.length) return false;
+    const vals = sample.map(r => r[field] || 0).filter(v => v > 0);
+    if (!vals.length) return false;
+    const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+    const std = vals.length > 1
+      ? Math.sqrt(vals.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / vals.length)
+      : 0;
+    const threshold = Math.max(mean * 1.35, mean + 2 * std, mean + minBuffer);
+    return val > threshold;
+  }
+
+  if (isHigh(cold, 'cold', 1.5)) warnings.push(`ХВС (${cold} м³) заметно выше вашей обычной нормы`);
+  if (isHigh(hot, 'hot', 1.5)) warnings.push(`ГВС (${hot} м³) заметно выше вашей обычной нормы`);
+  if (isHigh(elec, 'elec', 300)) warnings.push(`Свет (${elec} ₽) заметно выше обычного`);
+
+  if (warnings.length) {
+    box.style.display = 'block';
+    box.textContent = '⚠️ Проверьте ввод: ' + warnings.join('; ') + '.';
+  } else {
+    box.style.display = 'none';
+  }
+}
+
+function saveRecord() {
+  const mKey = document.getElementById('monthSelect').value;
+  const cold = parseNum(document.getElementById('inCold').value);
+  const hot = parseNum(document.getElementById('inHot').value);
+  const elec = parseNum(document.getElementById('inElec').value);
+  const extra = parseNum(document.getElementById('inExtra').value);
+
+  if (cold === 0 && hot === 0 && elec === 0 && extra === 0) {
+    showToast('Введите хотя бы одно значение');
+    return;
+  }
+
+  const cCold = cold * state.tariffs.cold;
+  const cHot = hot * state.tariffs.hot;
+  const cDrain = (cold + hot) * state.tariffs.drain;
+  const total = cCold + cHot + cDrain + elec + extra;
+
+  const existingIdx = state.history.findIndex(r => r.monthKey === mKey);
+  if (existingIdx !== -1) {
+    if (!confirm(`Запись за ${formatMonthKey(mKey)} уже есть. Обновить её новыми цифрами?`)) return;
+    state.history.splice(existingIdx, 1);
+  }
+
+  state.history.push({
+    monthKey: mKey,
+    cold, hot, elec, extra,
+    cCold, cHot, cDrain, total
+  });
+  state.history.sort((a, b) => b.monthKey.localeCompare(a.monthKey));
+
+  const latestMonthInHistory = state.history[0].monthKey;
+  const targetNextMonth = nextMonthKey(latestMonthInHistory);
+
+  document.getElementById('inCold').value = '';
+  document.getElementById('inHot').value = '';
+  document.getElementById('inElec').value = '';
+  document.getElementById('inExtra').value = state.tariffs.extraDefault > 0 ? String(state.tariffs.extraDefault) : '';
+  setMonthSafe(targetNextMonth);
+
+  updatePrevHints();
+  recalc();
+  renderHistoryAndForecast();
+  showToast('Сохранено за ' + formatMonthKey(mKey));
+}
+
+function loadRecordToForm(mKey) {
+  const rec = state.history.find(r => r.monthKey === mKey);
+  if (!rec) return;
+  setMonthSafe(rec.monthKey);
+  document.getElementById('inCold').value = rec.cold || '';
+  document.getElementById('inHot').value = rec.hot || '';
+  document.getElementById('inElec').value = rec.elec || '';
+  document.getElementById('inExtra').value = rec.extra || '';
+  updatePrevHints();
+  recalc();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  showToast('Загружено: ' + formatMonthKey(mKey));
+}
+
+function deleteRecord(e, mKey) {
+  e.stopPropagation();
+  state.history = state.history.filter(r => r.monthKey !== mKey);
+  idbSave(state);
+  updatePrevHints();
+  recalc();
+  renderHistoryAndForecast();
+  showToast('Запись удалена');
+}
+
+function clearAllHistory() {
+  if (!confirm('Удалить всю историю расчетов?')) return;
+  state.history = [];
+  idbSave(state);
+  updatePrevHints();
+  recalc();
+  renderHistoryAndForecast();
+}
+
+function renderHistoryAndForecast() {
+  const hCard = document.getElementById('historyCard');
+  const fCard = document.getElementById('forecastCard');
+
+  if (!state.history.length) {
+    hCard.style.display = 'none';
+    fCard.style.display = 'none';
+    return;
+  }
+  hCard.style.display = 'block';
+
+  const latestYear = state.history[0].monthKey.split('-')[0];
+  const yearItems = state.history.filter(r => r.monthKey.startsWith(latestYear));
+  const yearSum = yearItems.reduce((s, r) => s + r.total, 0);
+  const yearAvg = yearSum / yearItems.length;
+  document.getElementById('yearStat').textContent =
+    `За ${latestYear} год: ${yearSum.toFixed(0)} ₽ • в среднем ${yearAvg.toFixed(0)} ₽/мес`;
+
+  const chartSlice = state.history.slice(0, 6).reverse();
+  const maxVal = Math.max(...chartSlice.map(r => r.total), 1);
+  document.getElementById('chartBars').innerHTML = chartSlice.map(r => {
+    const hPct = Math.max(8, Math.round((r.total / maxVal) * 100));
+    const mNum = Number(r.monthKey.split('-')[1]);
+    return `
+      <div class="c-col" onclick="loadRecordToForm('${r.monthKey}')">
+        <div class="c-val">${(r.total / 1000).toFixed(1)}к</div>
+        <div class="c-bar" style="height:${hPct}%"></div>
+        <div class="c-lbl">${MONTHS_SHORT[mNum - 1]}</div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('historyList').innerHTML = state.history.map(r => `
+    <div class="h-item" onclick="loadRecordToForm('${r.monthKey}')">
+      <div>
+        <div class="h-title">${formatMonthKey(r.monthKey)}</div>
+        <div class="h-sub">ХВС ${r.cold} • ГВС ${r.hot} • Свет ${r.elec.toFixed(0)} ₽</div>
+      </div>
+      <div class="h-right">
+        <span class="h-sum">${r.total.toFixed(2)} ₽</span>
+        <button class="btn-del" onclick="deleteRecord(event, '${r.monthKey}')">✕</button>
+      </div>
+    </div>
+  `).join('');
+
+  if (state.history.length >= 2) {
+    fCard.style.display = 'block';
+    const nextKey = nextMonthKey(state.history[0].monthKey);
+    const nextM = Number(nextKey.split('-')[1]);
+    document.getElementById('fcMonthTag').textContent = formatMonthKey(nextKey);
+
+    const recent = state.history.slice(0, 6);
+    let wSum = 0, pCold = 0, pHot = 0, pElec = 0;
+    recent.forEach((r, idx) => {
+      const w = Math.pow(0.75, idx);
+      wSum += w;
+      pCold += r.cold * w;
+      pHot += r.hot * w;
+      pElec += r.elec * w;
+    });
+    pCold /= wSum; pHot /= wSum; pElec /= wSum;
+
+    const seasonal = state.history.find(r => Number(r.monthKey.split('-')[1]) === nextM);
+    if (seasonal) {
+      pCold = pCold * 0.65 + seasonal.cold * 0.35;
+      pHot = pHot * 0.65 + seasonal.hot * 0.35;
+      pElec = pElec * 0.65 + seasonal.elec * 0.35;
     }
 
-    function formatMonthFromOrder(order) {
-        var year = Math.floor(order / 12);
-        var mIdx = ((order % 12) + 12) % 12;
-        return MONTH_NAMES[mIdx] + ' ' + year;
+    const estTotal = pCold * state.tariffs.cold + pHot * state.tariffs.hot +
+                     (pCold + pHot) * state.tariffs.drain + pElec + (state.tariffs.extraDefault || 0);
+    document.getElementById('fcTotal').textContent = `~ ${estTotal.toFixed(0)} ₽`;
+    document.getElementById('fcDetails').textContent =
+      `Ожидаемо: ХВС ~${pCold.toFixed(1)} м³, ГВС ~${pHot.toFixed(1)} м³, свет ~${pElec.toFixed(0)} ₽` +
+      (seasonal ? ' (с учетом сезонности)' : '');
+  } else {
+    fCard.style.display = 'none';
+  }
+}
+
+function copyReceipt() {
+  const mKey = document.getElementById('monthSelect').value;
+  const cold = parseNum(document.getElementById('inCold').value);
+  const hot = parseNum(document.getElementById('inHot').value);
+  const elec = parseNum(document.getElementById('inElec').value);
+  const extra = parseNum(document.getElementById('inExtra').value);
+  const cCold = cold * state.tariffs.cold;
+  const cHot = hot * state.tariffs.hot;
+  const cDrain = (cold + hot) * state.tariffs.drain;
+  const total = cCold + cHot + cDrain + elec + extra;
+
+  const lines = [
+    `Коммуналка (${formatMonthKey(mKey)}):`,
+    `• ХВС: ${cold} м³ — ${cCold.toFixed(2)} ₽`,
+    `• ГВС: ${hot} м³ — ${cHot.toFixed(2)} ₽`,
+    `• Водоотведение: ${(cold + hot).toFixed(2)} м³ — ${cDrain.toFixed(2)} ₽`,
+    `• Электроэнергия: ${elec.toFixed(2)} ₽`
+  ];
+  if (extra > 0) lines.push(`• ${state.tariffs.extraName}: ${extra.toFixed(2)} ₽`);
+  lines.push(`ИТОГО: ${total.toFixed(2)} ₽`);
+
+  navigator.clipboard.writeText(lines.join('\n')).then(() => showToast('Расчет скопирован'));
+}
+
+function exportCSV() {
+  if (!state.history.length) return;
+  const extraTitle = state.tariffs.extraName || 'Доп. услуги';
+  const header = ['Месяц (ГГГГ-ММ)', 'Период', 'ХВС (м3)', 'ГВС (м3)', 'Свет (руб)', `${extraTitle} (руб)`, 'Итого (руб)'];
+  const rows = state.history.map(r => [
+    r.monthKey,
+    formatMonthKey(r.monthKey),
+    String(r.cold).replace('.', ','),
+    String(r.hot).replace('.', ','),
+    r.elec.toFixed(2).replace('.', ','),
+    (r.extra || 0).toFixed(2).replace('.', ','),
+    r.total.toFixed(2).replace('.', ',')
+  ]);
+  const csvContent = '\uFEFF' + [header, ...rows].map(e => e.join(';')).join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const file = new File([blob], 'kommunalka_history.csv', { type: 'text/csv' });
+
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    navigator.share({ files: [file], title: 'История коммуналки' }).catch(() => {});
+  } else {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'kommunalka_history.csv';
+    a.click();
+  }
+}
+
+function importCSV(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const lines = e.target.result.replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean);
+    if (lines.length < 2) return;
+    const cols = lines[0].split(';');
+    if (cols[5]) {
+      const parsedName = cols[5].replace(/\s*\(руб\)$/i, '').trim();
+      if (parsedName) {
+        state.tariffs.extraName = parsedName;
+        document.getElementById('extraLabel').textContent = `${parsedName} (₽)`;
+      }
     }
-
-    function getChronologicalHistory() {
-        var valid = state.history.filter(function(item) {
-            return item.cold !== undefined && item.hot !== undefined;
-        });
-
-        var reversed = valid.slice().reverse();
-
-        reversed.sort(function(a, b) {
-            var oa = parseMonthOrder(a.month);
-            var ob = parseMonthOrder(b.month);
-            if (oa !== null && ob !== null) return oa - ob;
-            if (oa !== null) return 1;
-            if (ob !== null) return -1;
-            return 0;
-        });
-
-        return reversed;
+    let imported = 0;
+    for (let i = 1; i < lines.length; i++) {
+      const c = lines[i].split(';');
+      if (c.length < 7) continue;
+      const mKey = c[0].trim();
+      if (!/^\d{4}-\d{2}$/.test(mKey)) continue;
+      const cold = parseNum(c[2]);
+      const hot = parseNum(c[3]);
+      const elec = parseNum(c[4]);
+      const extra = parseNum(c[5]);
+      const total = parseNum(c[6]) || (cold * state.tariffs.cold + hot * state.tariffs.hot + (cold + hot) * state.tariffs.drain + elec + extra);
+      state.history = state.history.filter(r => r.monthKey !== mKey);
+      state.history.push({
+        monthKey: mKey, cold, hot, elec, extra,
+        cCold: cold * state.tariffs.cold,
+        cHot: hot * state.tariffs.hot,
+        cDrain: (cold + hot) * state.tariffs.drain,
+        total
+      });
+      imported++;
     }
-
-    function getReferencePrevRecord(selectedMonthStr) {
-        var chrono = getChronologicalHistory();
-        if (!chrono.length) return null;
-
-        var selOrder = parseMonthOrder(selectedMonthStr);
-        if (selOrder === null) {
-            return chrono[chrono.length - 1];
-        }
-
-        for (var i = chrono.length - 1; i >= 0; i--) {
-            var ord = parseMonthOrder(chrono[i].month);
-            if (ord === selOrder - 1) {
-                return chrono[i];
-            }
-        }
-
-        for (var j = chrono.length - 1; j >= 0; j--) {
-            var ord2 = parseMonthOrder(chrono[j].month);
-            if (ord2 !== null && ord2 < selOrder) {
-                return chrono[j];
-            }
-        }
-
-        for (var k = chrono.length - 1; k >= 0; k--) {
-            if (chrono[k].month !== selectedMonthStr) {
-                return chrono[k];
-            }
-        }
-
-        return null;
-    }
-
-    function populateMonthOptions(selectedValue) {
-        var select = document.getElementById('calcMonth');
-        if (!select) return;
-        var now = new Date();
-        var defaultDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-        var defaultLabel = MONTH_NAMES[defaultDate.getMonth()] + ' ' + defaultDate.getFullYear();
-
-        // Диапазон от -36 месяцев (3 года назад) до +60 месяцев (5 лет вперед)
-        var options = [];
-        for (var offset = -36; offset <= 60; offset++) {
-            var d = new Date(now.getFullYear(), now.getMonth() + offset, 1);
-            options.push(MONTH_NAMES[d.getMonth()] + ' ' + d.getFullYear());
-        }
-        options.reverse();
-
-        if (selectedValue && options.indexOf(selectedValue) === -1) {
-            options.unshift(selectedValue);
-        }
-
-        select.innerHTML = options.map(function(opt) {
-            return '<option value="' + opt + '">' + opt + '</option>';
-        }).join('');
-        select.value = selectedValue || defaultLabel;
-    }
-
-    async function forceUpdateApp() {
-        var btn = document.getElementById('btnUpdate');
-        if (btn) btn.innerText = '⏳';
-        try {
-            if ('caches' in window) {
-                var keys = await caches.keys();
-                await Promise.all(keys.map(function(k) { return caches.delete(k); }));
-            }
-            if ('serviceWorker' in navigator) {
-                var regs = await navigator.serviceWorker.getRegistrations();
-                await Promise.all(regs.map(function(r) { return r.unregister(); }));
-            }
-        } catch (e) {}
-        var baseUrl = window.location.href.split('?')[0];
-        window.location.replace(baseUrl + '?v=' + Date.now());
-    }
-
-    function openDB() {
-        return new Promise(function(resolve, reject) {
-            var req = indexedDB.open(DB_NAME, DB_VERSION);
-            req.onupgradeneeded = function(e) {
-                var db = e.target.result;
-                if (!db.objectStoreNames.contains(STORE_NAME)) {
-                    db.createObjectStore(STORE_NAME);
-                }
-            };
-            req.onsuccess = function() { resolve(req.result); };
-            req.onerror = function() { reject(req.error); };
-        });
-    }
-
-    async function persistState() {
-        var serialized = JSON.stringify(state);
-        try {
-            localStorage.setItem('kommunalka_full_state_v2', serialized);
-        } catch (e) {}
-        try {
-            var db = await openDB();
-            var tx = db.transaction(STORE_NAME, 'readwrite');
-            tx.objectStore(STORE_NAME).put(state, 'main');
-        } catch (e) {}
-    }
-
-    async function loadState() {
-        populateMonthOptions('');
-        var loaded = null;
-        try {
-            var db = await openDB();
-            loaded = await new Promise(function(resolve) {
-                var tx = db.transaction(STORE_NAME, 'readonly');
-                var req = tx.objectStore(STORE_NAME).get('main');
-                req.onsuccess = function() { resolve(req.result || null); };
-                req.onerror = function() { resolve(null); };
-            });
-        } catch (e) {}
-
-        if (!loaded) {
-            try {
-                var raw = localStorage.getItem('kommunalka_full_state_v2');
-                if (raw) loaded = JSON.parse(raw);
-            } catch (e) {}
-        }
-
-        if (loaded) {
-            state.tariffs = Object.assign({}, DEFAULT_TARIFFS, loaded.tariffs || {});
-            state.draft = Object.assign({ month: '', cold: '', hot: '', elec: '', extra: '' }, loaded.draft || {});
-            state.history = Array.isArray(loaded.history) ? loaded.history : [];
-        }
-
-        populateMonthOptions(state.draft.month);
-        applyLabels();
-
-        document.getElementById('tCold').value = state.tariffs.cold;
-        document.getElementById('tHot').value = state.tariffs.hot;
-        document.getElementById('tDrain').value = state.tariffs.drain;
-        document.getElementById('tExtraLabel').value = state.tariffs.extraLabel || DEFAULT_TARIFFS.extraLabel;
-        document.getElementById('tExtraDefault').value = state.tariffs.extraDefault || '';
-
-        document.getElementById('cold').value = state.draft.cold || '';
-        document.getElementById('hot').value = state.draft.hot || '';
-        document.getElementById('elec').value = state.draft.elec || '';
-
-        var extraVal = (state.draft.extra !== undefined && state.draft.extra !== '')
-            ? state.draft.extra
-            : (state.tariffs.extraDefault || '');
-        document.getElementById('extra').value = extraVal;
-
-        refreshAnalytics();
-        updateHints();
-        calcLive();
-        renderHistory();
-    }
-
-    function applyLabels() {
-        var lbl = (state.tariffs.extraLabel || DEFAULT_TARIFFS.extraLabel).trim();
-        document.getElementById('extraFieldLabel').innerText = lbl + ' (₽)';
-        document.getElementById('resExtraName').innerText = lbl + ':';
-    }
-
-    function parseNum(val) {
-        if (val === null || val === undefined || val === '') return 0;
-        var clean = String(val).replace(',', '.').replace(/[^0-9.-]/g, '');
-        var num = parseFloat(clean);
-        return isNaN(num) ? 0 : num;
-    }
-
-    function computeStats() {
-        var chrono = getChronologicalHistory();
-        if (chrono.length < 2) return null;
-
-        var slice = chrono.slice(-12);
-        var n = slice.length;
-
-        function calcMeanStd(arr) {
-            var mean = arr.reduce(function(a, b) { return a + b; }, 0) / arr.length;
-            var variance = arr.reduce(function(sum, x) { return sum + Math.pow(x - mean, 2); }, 0) / arr.length;
-            return { mean: mean, std: Math.sqrt(variance) };
-        }
-
-        function calcWeightedForecast(arr) {
-            var weightSum = 0;
-            var valSum = 0;
-            arr.forEach(function(val, idx) {
-                var w = Math.pow(1.25, idx);
-                valSum += val * w;
-                weightSum += w;
-            });
-            return valSum / weightSum;
-        }
-
-        var colds = slice.map(function(i) { return parseNum(i.cold); });
-        var hots = slice.map(function(i) { return parseNum(i.hot); });
-        var elecs = slice.map(function(i) { return parseNum(i.elec); });
-        var totals = slice.map(function(i) { return parseNum(i.total); });
-
-        var coldStats = calcMeanStd(colds);
-        var hotStats = calcMeanStd(hots);
-        var elecStats = calcMeanStd(elecs);
-        var totalStats = calcMeanStd(totals);
-
-        var predCold = calcWeightedForecast(colds);
-        var predHot = calcWeightedForecast(hots);
-        var predElec = calcWeightedForecast(elecs);
-        var defaultExtra = parseNum(state.tariffs.extraDefault);
-
-        var predWaterCost = predCold * state.tariffs.cold + predHot * state.tariffs.hot + (predCold + predHot) * state.tariffs.drain;
-        var predTotal = predWaterCost + predElec + defaultExtra;
-
-        var coldThreshold = Math.max(coldStats.std * 2, coldStats.mean * 0.28, 0.8);
-        var hotThreshold = Math.max(hotStats.std * 2, hotStats.mean * 0.28, 0.6);
-        var elecThreshold = Math.max(elecStats.std * 2, elecStats.mean * 0.3, 150);
-
-        var lastItem = slice[slice.length - 1];
-        var lastOrder = parseMonthOrder(lastItem.month);
-        var targetMonthLabel = lastOrder !== null ? formatMonthFromOrder(lastOrder + 1) : 'следующий месяц';
-
-        return {
-            count: n,
-            targetMonth: targetMonthLabel,
-            cold: Object.assign({}, coldStats, { pred: predCold, threshold: coldThreshold }),
-            hot: Object.assign({}, hotStats, { pred: predHot, threshold: hotThreshold }),
-            elec: Object.assign({}, elecStats, { pred: predElec, threshold: elecThreshold }),
-            total: Object.assign({}, totalStats, { pred: predTotal })
-        };
-    }
-
-    function refreshAnalytics() {
-        currentStats = computeStats();
-        var aiCard = document.getElementById('aiCard');
-
-        if (!currentStats) {
-            aiCard.style.display = 'none';
-            return;
-        }
-
-        aiCard.style.display = 'block';
-        document.getElementById('aiHeaderTitle').innerText = 'Прогноз на ' + currentStats.targetMonth.toLowerCase();
-
-        var minNorm = Math.max(0, currentStats.total.pred - Math.max(currentStats.total.std, currentStats.total.pred * 0.1));
-        var maxNorm = currentStats.total.pred + Math.max(currentStats.total.std, currentStats.total.pred * 0.1);
-
-        document.getElementById('aiPredTotal').innerText = '~' + currentStats.total.pred.toFixed(0) + ' ₽';
-        document.getElementById('aiPredRange').innerText = 'Норма: ' + minNorm.toFixed(0) + '–' + maxNorm.toFixed(0) + ' ₽';
-
-        var totalWaterPred = currentStats.cold.pred + currentStats.hot.pred;
-        document.getElementById('aiPredWater').innerText = '~' + totalWaterPred.toFixed(1) + ' м³';
-        document.getElementById('aiPredWaterSplit').innerText = 'ХВС ~' + currentStats.cold.pred.toFixed(1) + ' / ГВС ~' + currentStats.hot.pred.toFixed(1);
-
-        document.getElementById('aiNote').innerText =
-            'Рассчитано по ' + currentStats.count + ' месяцам в хронологическом порядке календаря. При вводе цифр выше нормы появится предупреждение.';
-    }
-
-    function checkAnomalies(v) {
-        var banner = document.getElementById('anomalyBanner');
-        var textEl = document.getElementById('anomalyText');
-
-        if (!currentStats || (v.cold === 0 && v.hot === 0 && v.elec === 0)) {
-            banner.style.display = 'none';
-            return;
-        }
-
-        var warnings = [];
-
-        if (v.cold > 0 && v.cold > currentStats.cold.mean + currentStats.cold.threshold) {
-            var pctCold = ((v.cold - currentStats.cold.mean) / Math.max(currentStats.cold.mean, 0.1) * 100).toFixed(0);
-            warnings.push('Холодная вода (' + v.cold + ' м³) выше вашей средней нормы (' + currentStats.cold.mean.toFixed(1) + ' м³) на +' + pctCold + '%. Проверьте, нет ли опечатки или протечки.');
-        }
-
-        if (v.hot > 0 && v.hot > currentStats.hot.mean + currentStats.hot.threshold) {
-            var pctHot = ((v.hot - currentStats.hot.mean) / Math.max(currentStats.hot.mean, 0.1) * 100).toFixed(0);
-            warnings.push('Горячая вода (' + v.hot + ' м³) выше средней нормы (' + currentStats.hot.mean.toFixed(1) + ' м³) на +' + pctHot + '%.');
-        }
-
-        if (v.elec > 0 && v.elec > currentStats.elec.mean + currentStats.elec.threshold) {
-            var pctElec = ((v.elec - currentStats.elec.mean) / Math.max(currentStats.elec.mean, 1) * 100).toFixed(0);
-            warnings.push('Сумма за свет (' + v.elec.toFixed(0) + ' ₽) выше обычной (' + currentStats.elec.mean.toFixed(0) + ' ₽) на +' + pctElec + '%.');
-        }
-
-        if (warnings.length > 0) {
-            textEl.innerHTML = warnings.join('<br>');
-            banner.style.display = 'block';
-        } else {
-            banner.style.display = 'none';
-        }
-    }
-
-    function toggleSettings() {
-        var card = document.getElementById('settingsCard');
-        if (card.style.display === 'block') {
-            card.style.display = 'none';
-        } else {
-            document.getElementById('tCold').value = state.tariffs.cold;
-            document.getElementById('tHot').value = state.tariffs.hot;
-            document.getElementById('tDrain').value = state.tariffs.drain;
-            document.getElementById('tExtraLabel').value = state.tariffs.extraLabel || DEFAULT_TARIFFS.extraLabel;
-            document.getElementById('tExtraDefault').value = state.tariffs.extraDefault || '';
-            card.style.display = 'block';
-        }
-    }
-
-    function saveSettings() {
-        state.tariffs.cold = parseNum(document.getElementById('tCold').value);
-        state.tariffs.hot = parseNum(document.getElementById('tHot').value);
-        state.tariffs.drain = parseNum(document.getElementById('tDrain').value);
-        state.tariffs.extraLabel = document.getElementById('tExtraLabel').value.trim() || DEFAULT_TARIFFS.extraLabel;
-        state.tariffs.extraDefault = document.getElementById('tExtraDefault').value.trim();
-
-        if (!document.getElementById('extra').value && state.tariffs.extraDefault) {
-            document.getElementById('extra').value = state.tariffs.extraDefault;
-            state.draft.extra = state.tariffs.extraDefault;
-        }
-
-        applyLabels();
-        persistState();
-        refreshAnalytics();
-        toggleSettings();
-        calcLive();
-    }
-
-    function onMonthChanged() {
-        onInputChanged();
-        updateHints();
-    }
-
-    function onInputChanged() {
-        state.draft = {
-            month: document.getElementById('calcMonth').value,
-            cold: document.getElementById('cold').value,
-            hot: document.getElementById('hot').value,
-            elec: document.getElementById('elec').value,
-            extra: document.getElementById('extra').value
-        };
-        persistState();
-        calcLive();
-    }
-
-    function getCalculation() {
-        var month = document.getElementById('calcMonth').value;
-        var cold = parseNum(document.getElementById('cold').value);
-        var hot = parseNum(document.getElementById('hot').value);
-        var elec = parseNum(document.getElementById('elec').value);
-        var extra = parseNum(document.getElementById('extra').value);
-
-        var costCold = cold * state.tariffs.cold;
-        var costHot = hot * state.tariffs.hot;
-        var costDrain = (cold + hot) * state.tariffs.drain;
-        var total = costCold + costHot + costDrain + elec + extra;
-
-        return {
-            month: month,
-            cold: cold,
-            hot: hot,
-            elec: elec,
-            extra: extra,
-            costCold: costCold,
-            costHot: costHot,
-            costDrain: costDrain,
-            total: total
-        };
-    }
-
-    function updateHints() {
-        var selectedMonth = document.getElementById('calcMonth').value;
-        var prev = getReferencePrevRecord(selectedMonth);
-        if (!prev || prev.cold === undefined) {
-            document.getElementById('hintCold').innerText = '';
-            document.getElementById('hintHot').innerText = '';
-            document.getElementById('hintElec').innerText = '';
-            document.getElementById('hintExtra').innerText = '';
-            return;
-        }
-        var tag = prev.month ? prev.month.split(' ')[0].toLowerCase() : 'прошл';
-        document.getElementById('hintCold').innerText = tag + ': ' + prev.cold + ' м³';
-        document.getElementById('hintHot').innerText = tag + ': ' + prev.hot + ' м³';
-        document.getElementById('hintElec').innerText = tag + ': ' + parseNum(prev.elec).toFixed(2) + ' ₽';
-        if (parseNum(prev.extra) > 0) {
-            document.getElementById('hintExtra').innerText = tag + ': ' + parseNum(prev.extra).toFixed(2) + ' ₽';
-        } else {
-            document.getElementById('hintExtra').innerText = '';
-        }
-    }
-
-    function formatDiffBadge(diff, unit) {
-        if (Math.abs(diff) < 0.005) {
-            return '<span class="diff-neutral">0 ' + unit + '</span>';
-        }
-        if (diff > 0) {
-            return '<span class="diff-up">▲ +' + diff.toFixed(2) + ' ' + unit + '</span>';
-        }
-        return '<span class="diff-down">▼ ' + diff.toFixed(2) + ' ' + unit + '</span>';
-    }
-
-    function calcLive() {
-        var v = getCalculation();
-        document.getElementById('resCold').innerText = v.costCold.toFixed(2) + ' ₽';
-        document.getElementById('resHot').innerText = v.costHot.toFixed(2) + ' ₽';
-        document.getElementById('resDrain').innerText = v.costDrain.toFixed(2) + ' ₽';
-        document.getElementById('resElec').innerText = v.elec.toFixed(2) + ' ₽';
-
-        var extraRow = document.getElementById('resExtraRow');
-        if (v.extra > 0) {
-            extraRow.style.display = 'flex';
-            document.getElementById('resExtra').innerText = v.extra.toFixed(2) + ' ₽';
-        } else {
-            extraRow.style.display = 'none';
-        }
-
-        document.getElementById('resTotal').innerText = v.total.toFixed(2) + ' ₽';
-
-        checkAnomalies(v);
-
-        var compareBox = document.getElementById('compareBox');
-        var prev = getReferencePrevRecord(v.month);
-
-        if (prev && v.total > 0) {
-            var prevTotal = parseNum(prev.total);
-            var totalDiff = v.total - prevTotal;
-            var prevLabel = prev.month || prev.date || 'прошл.';
-            document.getElementById('cmpMonthLabel').innerText = 'К месяцу (' + prevLabel + '):';
-            document.getElementById('cmpTotalDiff').innerHTML = formatDiffBadge(totalDiff, '₽');
-
-            if (prev.cold !== undefined && prev.hot !== undefined) {
-                var curWater = v.cold + v.hot;
-                var prevWater = parseNum(prev.cold) + parseNum(prev.hot);
-                var waterDiff = curWater - prevWater;
-                document.getElementById('cmpWaterDiff').innerHTML = formatDiffBadge(waterDiff, 'м³');
-            } else {
-                document.getElementById('cmpWaterDiff').innerText = '—';
-            }
-            compareBox.style.display = 'flex';
-        } else {
-            compareBox.style.display = 'none';
-        }
-    }
-
-    function buildDetailsString(item) {
-        var extraLbl = state.tariffs.extraLabel || 'Доп.';
-        var str = 'ХВС: ' + item.cold + ' м³, ГВС: ' + item.hot + ' м³, Свет: ' + parseNum(item.elec).toFixed(2) + ' ₽';
-        if (parseNum(item.extra) > 0) {
-            str += ', ' + extraLbl + ': ' + parseNum(item.extra).toFixed(2) + ' ₽';
-        }
-        return str;
-    }
-
-    function sortHistoryList() {
-        state.history.sort(function(a, b) {
-            var oa = parseMonthOrder(a.month);
-            var ob = parseMonthOrder(b.month);
-            if (oa !== null && ob !== null) return ob - oa;
-            if (oa !== null) return -1;
-            if (ob !== null) return 1;
-            return 0;
-        });
-    }
-
-    function saveCalc() {
-        calcLive();
-        var v = getCalculation();
-        var now = new Date();
-        var d = String(now.getDate()).padStart(2, '0');
-        var m = String(now.getMonth() + 1).padStart(2, '0');
-        var y = String(now.getFullYear()).slice(-2);
-
-        var entry = {
-            id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-            month: v.month,
-            date: d + '.' + m + '.' + y,
-            cold: v.cold,
-            hot: v.hot,
-            costCold: v.costCold.toFixed(2),
-            costHot: v.costHot.toFixed(2),
-            costDrain: v.costDrain.toFixed(2),
-            elec: v.elec.toFixed(2),
-            extra: v.extra.toFixed(2),
-            total: v.total.toFixed(2)
-        };
-        entry.details = buildDetailsString(entry);
-
-        var existingIdx = -1;
-        for (var i = 0; i < state.history.length; i++) {
-            if (state.history[i].month === v.month) {
-                existingIdx = i;
-                break;
-            }
-        }
-
-        if (existingIdx !== -1) {
-            if (confirm('Запись за «' + v.month + '» уже есть в истории. Заменить её новыми данными?')) {
-                state.history[existingIdx] = entry;
-            } else {
-                state.history.unshift(entry);
-            }
-        } else {
-            state.history.unshift(entry);
-        }
-
-        sortHistoryList();
-        persistState();
-        refreshAnalytics();
-        updateHints();
-        calcLive();
-        renderHistory();
-    }
-
-    function deleteHistoryItem(index) {
-        state.history.splice(index, 1);
-        persistState();
-        refreshAnalytics();
-        updateHints();
-        calcLive();
-        renderHistory();
-    }
-
-    function copyResult() {
-        var v = getCalculation();
-        var extraLbl = (state.tariffs.extraLabel || DEFAULT_TARIFFS.extraLabel).trim();
-        var text = 'Коммуналка (' + v.month + '):\n' +
-            '• Холодная вода (' + v.cold + ' м³): ' + v.costCold.toFixed(2) + ' ₽\n' +
-            '• Горячая вода (' + v.hot + ' м³): ' + v.costHot.toFixed(2) + ' ₽\n' +
-            '• Водоотведение: ' + v.costDrain.toFixed(2) + ' ₽\n' +
-            '• Электроэнергия: ' + v.elec.toFixed(2) + ' ₽\n';
-
-        if (v.extra > 0) {
-            text += '• ' + extraLbl + ': ' + v.extra.toFixed(2) + ' ₽\n';
-        }
-        text += 'ИТОГО: ' + v.total.toFixed(2) + ' ₽';
-
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(function() {
-                var btn = document.getElementById('btnCopy');
-                btn.innerText = '✅ Скопировано!';
-                setTimeout(function() { btn.innerText = '📋 Скопировать расчет'; }, 2000);
-            });
-        }
-    }
-
-    function renderHistory() {
-        var card = document.getElementById('historyCard');
-        var list = document.getElementById('historyList');
-        if (!state.history.length) {
-            card.style.display = 'none';
-            return;
-        }
-        sortHistoryList();
-        card.style.display = 'block';
-        list.innerHTML = state.history.map(function(item, idx) {
-            var title = item.month ? item.month + ' <span style="font-weight:400; color:var(--subtext); font-size:12px;">(' + item.date + ')</span>' : item.date;
-            var details = item.cold !== undefined ? buildDetailsString(item) : (item.details || '');
-            return '<div class="history-item">' +
-                '<div class="history-info">' +
-                    '<div class="history-title">' + title + '</div>' +
-                    '<div class="history-details">' + details + '</div>' +
-                '</div>' +
-                '<div class="history-right">' +
-                    '<div style="font-weight:700; font-size:15px;">' + item.total + ' ₽</div>' +
-                    '<button type="button" class="btn-del-item" onclick="deleteHistoryItem(' + idx + ')" title="Удалить запись">✕</button>' +
-                '</div>' +
-            '</div>';
-        }).join('');
-    }
-
-    function clearHistory() {
-        if (!confirm('Удалить всю историю расчетов?')) return;
-        state.history = [];
-        persistState();
-        refreshAnalytics();
-        updateHints();
-        calcLive();
-        renderHistory();
-    }
-
-    function formatRuNum(val) {
-        return String(val !== null && val !== undefined ? val : 0).replace('.', ',');
-    }
-
-    async function exportCSV() {
-        if (!state.history.length) {
-            alert('История расчетов пока пуста.');
-            return;
-        }
-
-        var headers = [
-            'Месяц',
-            'Дата записи',
-            'ХВС (м3)',
-            'ГВС (м3)',
-            'ХВС (руб)',
-            'ГВС (руб)',
-            'Водоотведение (руб)',
-            'Электроэнергия (руб)',
-            'Доп. услуги (руб)',
-            'ИТОГО (руб)'
-        ];
-
-        var rows = state.history.map(function(item) {
-            if (item.cold !== undefined && item.hot !== undefined) {
-                return [
-                    item.month || '',
-                    item.date || '',
-                    formatRuNum(item.cold),
-                    formatRuNum(item.hot),
-                    formatRuNum(item.costCold),
-                    formatRuNum(item.costHot),
-                    formatRuNum(item.costDrain),
-                    formatRuNum(item.elec),
-                    formatRuNum(item.extra || 0),
-                    formatRuNum(item.total)
-                ].join(';');
-            } else {
-                return [
-                    item.month || '',
-                    item.date || '',
-                    '', '', '', '', '', '', '',
-                    formatRuNum(item.total)
-                ].join(';');
-            }
-        });
-
-        var csvContent = '\uFEFF' + [headers.join(';')].concat(rows).join('\r\n');
-        var now = new Date();
-        var fileName = 'kommunalka_' + now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0') + '.csv';
-        var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-
-        if (navigator.canShare && navigator.share) {
-            try {
-                var file = new File([blob], fileName, { type: 'text/csv' });
-                if (navigator.canShare({ files: [file] })) {
-                    await navigator.share({
-                        files: [file],
-                        title: 'История коммунальных платежей'
-                    });
-                    return;
-                }
-            } catch (e) {
-                if (e.name === 'AbortError') return;
-            }
-        }
-
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
-    }
-
-    function triggerCSVImport() {
-        var input = document.getElementById('csvFileInput');
-        input.value = '';
-        input.click();
-    }
-
-    function handleCSVFile(event) {
-        var file = event.target.files[0];
-        if (!file) return;
-
-        var reader = new FileReader();
-        reader.onload = function(e) {
-            try {
-                var rawText = e.target.result.replace(/^\uFEFF/, '');
-                var lines = rawText.split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
-                if (lines.length < 2) {
-                    alert('Файл пуст или не содержит строк с расчетами.');
-                    return;
-                }
-
-                var sep = lines[0].indexOf(';') !== -1 ? ';' : ',';
-                var headerCols = lines[0].split(sep).map(function(h) { return h.trim().toLowerCase(); });
-                var isNewFormat = headerCols[0].indexOf('месяц') !== -1;
-
-                var imported = [];
-                for (var i = 1; i < lines.length; i++) {
-                    var cols = lines[i].split(sep).map(function(c) { return c.trim(); });
-                    if (cols.length < 2) continue;
-
-                    if (isNewFormat && cols.length >= 10) {
-                        var cold = parseNum(cols[2]);
-                        var hot = parseNum(cols[3]);
-                        var costCold = parseNum(cols[4]);
-                        var costHot = parseNum(cols[5]);
-                        var costDrain = parseNum(cols[6]);
-                        var elec = parseNum(cols[7]);
-                        var extra = parseNum(cols[8]);
-                        var total = parseNum(cols[9]);
-
-                        var entry = {
-                            id: Date.now() + '_' + i,
-                            month: cols[0],
-                            date: cols[1],
-                            cold: cold,
-                            hot: hot,
-                            costCold: costCold.toFixed(2),
-                            costHot: costHot.toFixed(2),
-                            costDrain: costDrain.toFixed(2),
-                            elec: elec.toFixed(2),
-                            extra: extra.toFixed(2),
-                            total: total.toFixed(2)
-                        };
-                        entry.details = buildDetailsString(entry);
-                        imported.push(entry);
-                    } else if (!isNewFormat && cols.length >= 8) {
-                        var coldOld = parseNum(cols[1]);
-                        var hotOld = parseNum(cols[2]);
-                        var costColdOld = parseNum(cols[3]);
-                        var costHotOld = parseNum(cols[4]);
-                        var costDrainOld = parseNum(cols[5]);
-                        var elecOld = parseNum(cols[6]);
-                        var totalOld = parseNum(cols[7]);
-
-                        var entryOld = {
-                            id: Date.now() + '_' + i,
-                            month: '',
-                            date: cols[0],
-                            cold: coldOld,
-                            hot: hotOld,
-                            costCold: costColdOld.toFixed(2),
-                            costHot: costHotOld.toFixed(2),
-                            costDrain: costDrainOld.toFixed(2),
-                            elec: elecOld.toFixed(2),
-                            extra: '0.00',
-                            total: totalOld.toFixed(2)
-                        };
-                        entryOld.details = buildDetailsString(entryOld);
-                        imported.push(entryOld);
-                    }
-                }
-
-                if (!imported.length) {
-                    alert('Не удалось распознать строки в выбранном CSV-файле.');
-                    return;
-                }
-
-                var replace = confirm('Найдено записей: ' + imported.length + '.\nНажмите «ОК», чтобы заменить текущую историю, или «Отмена», чтобы добавить к существующей.');
-                if (replace) {
-                    state.history = imported;
-                } else {
-                    state.history = imported.concat(state.history);
-                }
-
-                sortHistoryList();
-                persistState();
-                refreshAnalytics();
-                updateHints();
-                calcLive();
-                renderHistory();
-                alert('Успешно загружено записей: ' + imported.length);
-            } catch (err) {
-                alert('Ошибка при чтении CSV-файла.');
-            }
-        };
-        reader.readAsText(file, 'utf-8');
-    }
-
-    function exportBackup() {
-        var code = JSON.stringify(state);
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(code).then(function() {
-                alert('Резервная копия тарифов и истории скопирована в буфер обмена! Сохраните её в Заметки.');
-            });
-        }
-    }
-
-    function importBackup() {
-        var code = prompt('Вставьте скопированный ранее код резервной копии:');
-        if (!code) return;
-        try {
-            var parsed = JSON.parse(code);
-            if (parsed && parsed.tariffs) {
-                state.tariffs = Object.assign({}, DEFAULT_TARIFFS, parsed.tariffs);
-                state.draft = parsed.draft || { month: '', cold: '', hot: '', elec: '', extra: '' };
-                state.history = Array.isArray(parsed.history) ? parsed.history : [];
-                sortHistoryList();
-                persistState();
-                loadState();
-                alert('Данные успешно восстановлены!');
-            }
-        } catch (e) {
-            alert('Неверный формат кода резервной копии.');
-        }
-    }
-
-    if (navigator.storage && navigator.storage.persist) {
-        navigator.storage.persist().catch(function() {});
-    }
-
-    if ('serviceWorker' in navigator) {
-        window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js')
-                .then(function(reg) {
-                    reg.update().catch(function() {});
-                    document.getElementById('offlineStatus').style.display = 'block';
-                })
-                .catch(function() {});
-        });
-    }
-
-    loadState();
+    state.history.sort((a, b) => b.monthKey.localeCompare(a.monthKey));
+    idbSave(state);
+    updatePrevHints();
+    renderHistoryAndForecast();
+    showToast(`Загружено записей: ${imported}`);
+    event.target.value = '';
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+function openSheet() {
+  document.getElementById('tCold').value = state.tariffs.cold;
+  document.getElementById('tHot').value = state.tariffs.hot;
+  document.getElementById('tDrain').value = state.tariffs.drain;
+  document.getElementById('tExtraName').value = state.tariffs.extraName || 'Доп. услуги';
+  document.getElementById('tExtraDefault').value = state.tariffs.extraDefault || '';
+  document.getElementById('sheetBackdrop').classList.add('open');
+}
+
+function closeSheet() {
+  document.getElementById('sheetBackdrop').classList.remove('open');
+}
+
+function saveTariffs() {
+  state.tariffs.cold = parseNum(document.getElementById('tCold').value);
+  state.tariffs.hot = parseNum(document.getElementById('tHot').value);
+  state.tariffs.drain = parseNum(document.getElementById('tDrain').value);
+  state.tariffs.extraName = document.getElementById('tExtraName').value.trim() || 'Доп. услуги';
+  state.tariffs.extraDefault = parseNum(document.getElementById('tExtraDefault').value);
+
+  document.getElementById('extraLabel').textContent = `${state.tariffs.extraName} (₽)`;
+  if (!document.getElementById('inExtra').value && state.tariffs.extraDefault > 0) {
+    document.getElementById('inExtra').value = state.tariffs.extraDefault;
+  }
+  idbSave(state);
+  recalc();
+  renderHistoryAndForecast();
+  closeSheet();
+  showToast('Тарифы сохранены');
+}
+
+(async function init() {
+  if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist().catch(() => {});
+  }
+  buildMonthOptions();
+  const saved = await idbLoad();
+  if (saved) {
+    state.tariffs = { ...state.tariffs, ...(saved.tariffs || {}) };
+    state.history = Array.isArray(saved.history) ? saved.history : [];
+    state.draft = { ...state.draft, ...(saved.draft || {}) };
+  }
+  document.getElementById('extraLabel').textContent = `${state.tariffs.extraName || 'Доп. услуги'} (₽)`;
+  setMonthSafe(state.draft.monthKey || getDefaultMonthKey());
+  document.getElementById('inCold').value = state.draft.cold || '';
+  document.getElementById('inHot').value = state.draft.hot || '';
+  document.getElementById('inElec').value = state.draft.elec || '';
+  document.getElementById('inExtra').value = state.draft.extra !== '' && state.draft.extra !== undefined
+    ? state.draft.extra
+    : (state.tariffs.extraDefault > 0 ? state.tariffs.extraDefault : '');
+
+  updatePrevHints();
+  recalc();
+  renderHistoryAndForecast();
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+})();
 </script>
 </body>
 </html>
