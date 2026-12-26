@@ -71,18 +71,24 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 12px;
+            gap: 8px;
         }
         h1 { font-size: 24px; margin: 0; }
+        .header-actions {
+            display: flex;
+            gap: 6px;
+        }
         .btn-settings {
             background: var(--card);
             border: 1px solid var(--border);
-            padding: 8px 14px;
+            padding: 8px 12px;
             border-radius: 10px;
-            font-size: 15px;
+            font-size: 14px;
             color: var(--primary);
             cursor: pointer;
             font-weight: 600;
         }
+        .btn-settings:active { opacity: 0.75; }
         .status-bar {
             font-size: 12px;
             color: var(--status-text);
@@ -226,7 +232,10 @@
 <div class="container">
     <div class="header">
         <h1>Коммуналка</h1>
-        <button type="button" class="btn-settings" onclick="toggleSettings()">⚙️ Тарифы</button>
+        <div class="header-actions">
+            <button type="button" class="btn-settings" id="btnUpdate" onclick="forceUpdateApp()" title="Обновить кэш">🔄</button>
+            <button type="button" class="btn-settings" onclick="toggleSettings()">⚙️ Тарифы</button>
+        </div>
     </div>
     <div class="status-bar" id="offlineStatus">✓ Офлайн-режим активен — работает без интернета</div>
 
@@ -310,11 +319,30 @@
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
             navigator.serviceWorker.register('./sw.js')
-                .then(() => {
+                .then((reg) => {
+                    reg.update().catch(() => {});
                     document.getElementById('offlineStatus').style.display = 'block';
                 })
                 .catch(() => {});
         });
+    }
+
+    async function forceUpdateApp() {
+        const btn = document.getElementById('btnUpdate');
+        btn.innerText = '⏳';
+        try {
+            if ('caches' in window) {
+                const keys = await caches.keys();
+                await Promise.all(keys.map(k => caches.delete(k)));
+            }
+            if ('serviceWorker' in navigator) {
+                const regs = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(regs.map(r => r.unregister()));
+            }
+        } catch (e) {}
+        // Перезагрузка с обходом кэша (ваши данные в IndexedDB и localStorage останутся нетронутыми)
+        const baseUrl = window.location.href.split('?')[0];
+        window.location.replace(baseUrl + '?v=' + Date.now());
     }
 
     function openDB() {
@@ -549,13 +577,11 @@
             }
         });
 
-        // BOM (﻿) для корректной кириллицы в Excel и Numbers на iPhone
         const csvContent = '﻿' + [headers.join(';'), ...rows].join('\r\n');
         const now = new Date();
         const fileName = `kommunalka_${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}.csv`;
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
 
-        // На iOS в режиме PWA Web Share API открывает системное меню «Сохранить в Файлы»
         if (navigator.canShare && navigator.share) {
             try {
                 const file = new File([blob], fileName, { type: 'text/csv' });
@@ -571,7 +597,6 @@
             }
         }
 
-        // Резервный способ скачивания для браузера
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
